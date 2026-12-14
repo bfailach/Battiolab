@@ -63,7 +63,7 @@ describe('middleware', () => {
   });
 
   test('signToken genera un token válido con el rol', () => {
-    const jwt = require('../server/node_modules/jsonwebtoken');
+    const jwt = require('jsonwebtoken');
     const token = signToken({ _id: 'abc', email: 'a@b.co', role: 'admin' });
     expect(jwt.verify(token, 'test-secret')).toMatchObject({ email: 'a@b.co', role: 'admin' });
   });

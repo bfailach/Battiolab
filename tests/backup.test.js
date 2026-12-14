@@ -3,7 +3,8 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret';
 
 const request = require('supertest');
-const { ObjectId } = require('../server/node_modules/mongoose').mongo;
+// El mismo mongoose que usa el servidor (server/node_modules si existe, si no el de la raíz)
+const { ObjectId } = require(require.resolve('mongoose', { paths: [require('path').join(__dirname, '..', 'server')] })).mongo;
 const app = require('../server/app');
 const { signToken } = require('../server/middleware/auth');
 const { serialize, parseBackup, summarize, FORMAT } = require('../server/services/backup');
