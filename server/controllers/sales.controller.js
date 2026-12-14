@@ -6,19 +6,7 @@ const Setting = require('../models/Setting');
 const { applySaleItems } = require('../services/stock');
 const { asyncHandler, httpError } = require('../utils/asyncHandler');
 
-const DAY = 86400000;
-
-/** Agrupa el IVA por tarifa, como exige la factura (IVA discriminado). */
-const taxBreakdown = (items) => {
-  const map = new Map();
-  items.forEach((i) => {
-    const b = map.get(i.taxRate) || { rate: i.taxRate, base: 0, amount: 0 };
-    b.base += i.subtotal;
-    b.amount += i.taxAmount;
-    map.set(i.taxRate, b);
-  });
-  return [...map.values()].sort((a, b) => b.rate - a.rate);
-};
+const { taxBreakdown, lineAmounts, computeInvoiceNumber, dueDateFor, creditNoteNumber } = require('../services/invoicing');
 
 /** Da a la venta la forma que espera el frontend, completando datos de ventas antiguas. */
 const toDTO = (sale) => {
@@ -113,24 +101,14 @@ const buildSaleData = async (body, settings) => {
     const price = item.price !== undefined && item.price !== null && item.price !== '' ? Math.round(Number(item.price)) : product.price;
     if (!Number.isFinite(price) || price < 0) throw httpError(400, 'Los precios deben ser valores positivos');
     const taxRate = product.taxRate ?? 19;
-    let subtotal;
-    let taxAmount;
-    if (product.priceIncludesTax) {
-      // Precio al público con IVA incluido: se desagrega la base para que el total quede exacto
-      const total = price * item.quantity;
-      subtotal = Math.round(total / (1 + taxRate / 100));
-      taxAmount = total - subtotal;
-    } else {
-      subtotal = price * item.quantity;
-      taxAmount = Math.round((subtotal * taxRate) / 100);
-    }
+    const { subtotal, taxAmount, unitPrice } = lineAmounts({ price, quantity: item.quantity, taxRate, priceIncludesTax: product.priceIncludesTax });
     return {
       productId: product._id,
       productName: product.name,
       sku: product.sku,
       unit: product.unit || 'UND',
       quantity: item.quantity,
-      price: Math.round((subtotal / item.quantity) * 100) / 100, // valor unitario antes de IVA
+      price: unitPrice, // valor unitario antes de IVA
       subtotal,
       taxRate,
       taxAmount,
@@ -167,7 +145,7 @@ const buildSaleData = async (body, settings) => {
     total: subtotal + taxAmount,
     paymentForm,
     paymentMethod: paymentForm === 'contado' ? body.paymentMethod : undefined,
-    dueDate: paymentForm === 'credito' ? new Date(date.getTime() + Math.max(1, creditDays) * DAY) : undefined,
+    dueDate: paymentForm === 'credito' ? dueDateFor(date, creditDays) : undefined,
     paidAt: paymentForm === 'contado' ? date : undefined,
     notes: String(body.notes || '').trim() || undefined,
     status: paymentForm === 'contado' ? 'completed' : 'pending',
@@ -182,22 +160,8 @@ const buildSaleData = async (body, settings) => {
 const nextNumber = async (company, settings) => {
   const last = await Sale.findOne({ sequence: { $exists: true } }).sort({ sequence: -1 }).select('sequence').lean();
   const hasResolution = Boolean(company.resolutionNumber && company.resolutionTo);
-  if (hasResolution) {
-    const from = Number(company.resolutionFrom) || 1;
-    const to = Number(company.resolutionTo);
-    const sequence = Math.max(from, (last?.sequence || 0) + 1);
-    if (sequence > to) {
-      throw httpError(409, `Se agotó el rango de numeración autorizado (${from} a ${to}). Solicita una nueva resolución a la DIAN y regístrala en Empresa.`);
-    }
-    if (company.resolutionValidUntil && new Date(`${company.resolutionValidUntil}T23:59:59`) < new Date()) {
-      throw httpError(409, 'La resolución de facturación está vencida. Registra la nueva resolución en Empresa.');
-    }
-    return { sequence, number: `${company.resolutionPrefix || ''}${sequence}` };
-  }
-  // Sin resolución: numeración interna consecutiva
-  const legacy = await Sale.countDocuments();
-  const sequence = Math.max((last?.sequence || 0) + 1, legacy + 1);
-  return { sequence, number: `${settings.invoicePrefix || ''}${String(sequence).padStart(5, '0')}` };
+  const legacyCount = hasResolution ? 0 : await Sale.countDocuments();
+  return computeInvoiceNumber({ company, settings, lastSequence: last?.sequence || 0, legacyCount });
 };
 
 /** Recalcula compras acumuladas del cliente a partir de sus ventas no anuladas. */
@@ -283,7 +247,7 @@ const cancelSale = asyncHandler(async (req, res) => {
   if (reason.length < 5) throw httpError(400, 'Explica el motivo de la anulación (mínimo 5 caracteres)');
   const settings = await Setting.get('sales');
   const count = await Sale.countDocuments({ 'creditNote.number': { $exists: true } });
-  const creditNumber = `${settings.creditNotePrefix || 'NC-'}${String(count + 1).padStart(5, '0')}`;
+  const creditNumber = creditNoteNumber(count, settings.creditNotePrefix);
   if (sale.stockApplied) {
     await applySaleItems({
       items: sale.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),

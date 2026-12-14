@@ -40,20 +40,13 @@ const userSchema = new mongoose.Schema({
 });
 
 // Hash la contraseña antes de guardar
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
-  
-  try {
-    if (!this.password || typeof this.password !== 'string') {
-      throw new Error(`Contraseña inválida: ${typeof this.password}`);
-    }
-    
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    next();
-  } catch (error) {
-    next(error);
+userSchema.pre('save', async function() {
+  if (!this.isModified('password')) return;
+  if (!this.password || typeof this.password !== 'string') {
+    throw new Error(`Contraseña inválida: ${typeof this.password}`);
   }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
 });
 
 // Método para comparar contraseñas

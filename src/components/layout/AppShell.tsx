@@ -62,7 +62,7 @@ const useBadges = (pathname: string) => {
 const moduleCount = (m: NavModule, badges: Record<BadgeKey, number>) =>
   (m.children || []).reduce((sum, c) => sum + (c.badgeKey ? badges[c.badgeKey] : 0), 0);
 
-/** Vidrio ahumado: violeta oscuro translúcido con desenfoque del contenido que pasa por debajo. */
+/** Vidrio ahumado: índigo oscuro translúcido con desenfoque del contenido que pasa por debajo. */
 const smokedGlass: SxProps<Theme> = {
   bgcolor: alpha('#16143A', 0.62),
   backdropFilter: 'blur(22px) saturate(160%)',

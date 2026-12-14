@@ -15,7 +15,7 @@ async function createWindow() {
     height: 800,
     minWidth: 1024,
     minHeight: 680,
-    backgroundColor: '#221D33',
+    backgroundColor: '#121029',
     title: 'Battiolab ERP',
     webPreferences: {
       // La interfaz no usa APIs de Node: se aísla para reducir riesgos
