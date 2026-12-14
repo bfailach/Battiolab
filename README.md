@@ -116,7 +116,7 @@ flowchart LR
 
 ## Aplicación instalable
 
-El instalador de Windows se genera en GitHub Actions (flujo **Instalador de Windows**) al publicar una etiqueta `v*` o al ejecutarlo a mano, y queda en la pestaña *Releases*. También se puede generar en un equipo con Windows con `npm run dist`.
+El instalador de Windows se genera en GitHub Actions (flujo **Instalador de Windows**): al publicar un release en la pestaña *Releases*, el flujo crea el instalador y lo adjunta al release. También se puede ejecutar a mano para descargarlo como artefacto. También se puede generar en un equipo con Windows con `npm run dist`.
 
 La aplicación instalada inicia el API por sí sola. Solo necesita MongoDB:
 
