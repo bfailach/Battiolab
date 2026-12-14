@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const { requireAuth } = require('./middleware/auth');
+const { requireAuth, requireAdmin } = require('./middleware/auth');
 
 const app = express();
 
@@ -12,6 +12,9 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
+// El respaldo lee su propio cuerpo (puede superar el límite general)
+app.use('/api/backup', requireAuth, requireAdmin, require('./routes/backup.routes'));
+
 app.use(express.json({ limit: '5mb' }));
 
 // Errores de JSON mal formado
@@ -43,6 +46,7 @@ app.use('/api/lots', requireAuth, require('./routes/lots.routes'));
 app.use('/api/settings', requireAuth, require('./routes/settings.routes'));
 app.use('/api/movements', requireAuth, require('./routes/movements.routes'));
 app.use('/api/uploads', requireAuth, uploads.router);
+app.use('/api/users', requireAuth, requireAdmin, require('./routes/users.routes'));
 
 app.use('/api', (req, res) => res.status(404).json({ message: 'Ruta no encontrada' }));
 

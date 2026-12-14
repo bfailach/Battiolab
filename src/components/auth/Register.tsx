@@ -3,6 +3,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import AuthLayout from './AuthLayout';
 import { useAuth } from '../../contexts/AuthContext';
+import { validatePassword } from '../../utils/validation';
 
 const Register: React.FC = () => {
   const { register } = useAuth();
@@ -21,8 +22,9 @@ const Register: React.FC = () => {
       setError('Completa correo, contraseña y código de sede');
       return;
     }
-    if (form.password.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres');
+    const weak = validatePassword(form.password);
+    if (weak) {
+      setError(weak);
       return;
     }
     if (form.password !== form.confirm) {
@@ -55,7 +57,7 @@ const Register: React.FC = () => {
             size="medium"
             value={form.password}
             onChange={set('password')}
-            helperText="Mínimo 6 caracteres"
+            helperText="Mínimo 8 caracteres, con letras y números"
             required
           />
           <TextField

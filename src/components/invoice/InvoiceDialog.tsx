@@ -33,7 +33,7 @@ const InvoiceDialog: React.FC<{ sale: Sale | null; onClose: () => void }> = ({ s
             severity="warning"
             sx={{ mb: 2 }}
             action={
-              <Button color="inherit" size="small" onClick={() => navigate('/dashboard/company')}>
+              <Button color="inherit" size="small" onClick={() => navigate('/dashboard/company/settings')}>
                 Completar
               </Button>
             }

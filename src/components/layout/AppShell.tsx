@@ -21,6 +21,9 @@ import {
 import { alpha, useTheme } from '@mui/material/styles';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LogoutIcon from '@mui/icons-material/Logout';
+import KeyOutlinedIcon from '@mui/icons-material/KeyOutlined';
+import ManageAccountsOutlinedIcon from '@mui/icons-material/ManageAccountsOutlined';
+import ChangePasswordDialog from '../auth/ChangePasswordDialog';
 import AddIcon from '@mui/icons-material/Add';
 import Logo from '../shared/Logo';
 import { NAV, NavChild, NavModule, findActive } from './nav';
@@ -223,6 +226,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const roomy = useMediaQuery('(min-width:1180px)');
   const variant: NavVariant = full ? 'full' : labels ? 'labels' : 'icons';
   const [accountEl, setAccountEl] = useState<HTMLElement | null>(null);
+  const [changingPassword, setChangingPassword] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -325,6 +329,31 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <MenuItem
           onClick={() => {
             setAccountEl(null);
+            setChangingPassword(true);
+          }}
+        >
+          <ListItemIcon>
+            <KeyOutlinedIcon fontSize="small" />
+          </ListItemIcon>
+          Cambiar contraseña
+        </MenuItem>
+        {user?.user.role === 'admin' && (
+          <MenuItem
+            onClick={() => {
+              setAccountEl(null);
+              navigate('/dashboard/company/users');
+            }}
+          >
+            <ListItemIcon>
+              <ManageAccountsOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            Usuarios
+          </MenuItem>
+        )}
+        <Divider />
+        <MenuItem
+          onClick={() => {
+            setAccountEl(null);
             logout();
             navigate('/login');
           }}
@@ -335,7 +364,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
           Cerrar sesión
         </MenuItem>
       </Menu>
-
+      <ChangePasswordDialog open={changingPassword} onClose={() => setChangingPassword(false)} />
 
       <Box component="main" sx={{ px: { xs: 2, md: 5 }, pt: { xs: 2, md: 3 }, pb: 6, maxWidth: 1480, mx: 'auto', width: '100%' }}>
         {children}

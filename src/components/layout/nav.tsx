@@ -67,7 +67,16 @@ export const NAV: NavModule[] = [
       { path: 'settings', label: 'Configuración' }
     ]
   },
-  { path: '/dashboard/company', label: 'Empresa', icon: <ApartmentOutlinedIcon /> }
+  {
+    path: '/dashboard/company',
+    label: 'Empresa',
+    icon: <ApartmentOutlinedIcon />,
+    children: [
+      { path: 'settings', label: 'Datos y facturación' },
+      { path: 'users', label: 'Usuarios' },
+      { path: 'backup', label: 'Respaldo' }
+    ]
+  }
 ];
 
 /** Módulo y subpágina activos según la ruta, para el sidebar y las migas. */

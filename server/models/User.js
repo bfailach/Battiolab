@@ -34,7 +34,13 @@ const userSchema = new mongoose.Schema({
     type: String,
     enum: ['admin', 'user'],
     default: 'user'
-  }
+  },
+  // Las cuentas no se eliminan: se desactivan para conservar quién facturó qué
+  active: {
+    type: Boolean,
+    default: true
+  },
+  lastLoginAt: Date
 }, {
   timestamps: true
 });

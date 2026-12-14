@@ -8,6 +8,8 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => void;
+  /** Reemplaza la sesión (por ejemplo, tras cambiar la contraseña el servidor emite un token nuevo). */
+  setSession: (data: AuthResponse) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -53,7 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (data: RegisterData) => setUser(await authService.register(data));
 
   return (
-    <AuthContext.Provider value={{ user, isAdmin: user?.user.role === 'admin', loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, isAdmin: user?.user.role === 'admin', loading, login, register, logout, setSession: setUser }}>
       {children}
     </AuthContext.Provider>
   );

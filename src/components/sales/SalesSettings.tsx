@@ -75,7 +75,7 @@ const SalesSettings: React.FC = () => {
               {!isAdmin && <Alert severity="info">Solo un administrador puede cambiar esta configuración.</Alert>}
               <Alert severity="info">
                 El IVA se configura en cada producto. La resolución de facturación DIAN y los datos del emisor están en{' '}
-                <Link component="button" onClick={() => navigate('/dashboard/company')} sx={{ verticalAlign: 'baseline' }}>
+                <Link component="button" onClick={() => navigate('/dashboard/company/settings')} sx={{ verticalAlign: 'baseline' }}>
                   Empresa
                 </Link>
                 .

@@ -1,6 +1,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
 const app = require('./app');
+const { scheduleBackups } = require('./services/backup');
 require('./models/Client');
 require('./models/Employee');
 require('./models/Product');
@@ -21,6 +22,7 @@ mongoose
       await mongoose.model(name).syncIndexes().catch((e) => console.warn(`Índices de ${name}:`, e.message));
     }
     app.listen(PORT, () => console.log(`Servidor corriendo en puerto ${PORT}`));
+    if (process.env.BACKUP_DISABLED !== 'true') scheduleBackups();
   })
   .catch((err) => {
     console.error('No se pudo conectar a MongoDB:', err.message);

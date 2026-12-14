@@ -8,3 +8,4 @@ server/.env
 *.log
 .DS_Store
 uploads/
+server/backups/

@@ -82,3 +82,10 @@ export const TAX_RATES = [
   { value: 5, label: '5 % (tarifa diferencial)' },
   { value: 0, label: 'Excluido / 0 %' }
 ];
+
+/** Misma regla que el servidor: 8 caracteres o más, con letras y números. */
+export const validatePassword = (password: string): string | null => {
+  if (password.length < 8) return 'La contraseña debe tener al menos 8 caracteres';
+  if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) return 'La contraseña debe combinar letras y números';
+  return null;
+};

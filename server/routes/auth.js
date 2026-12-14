@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const User = require('../models/User');
-const { requireAuth, signToken } = require('../middleware/auth');
+const { requireAuth, signToken, revokeSessions } = require('../middleware/auth');
+const { validatePassword } = require('../services/users');
 const { asyncHandler, httpError } = require('../utils/asyncHandler');
 
 const publicUser = (user) => ({
@@ -21,7 +22,7 @@ router.post(
 
     if (!email || !password || !siteCode) throw httpError(400, 'Completa correo, contraseña y código de sede');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw httpError(400, 'El correo no tiene un formato válido');
-    if (password.length < 6) throw httpError(400, 'La contraseña debe tener al menos 6 caracteres');
+    validatePassword(password);
     if (process.env.SITE_CODE && siteCode !== process.env.SITE_CODE) {
       throw httpError(400, 'El código de sede no es válido');
     }
@@ -54,6 +55,9 @@ router.post(
     if (!user || !(await user.comparePassword(password))) {
       throw httpError(400, 'Correo o contraseña incorrectos');
     }
+    if (user.active === false) throw httpError(403, 'Esta cuenta está desactivada. Pide a un administrador que la active.');
+    user.lastLoginAt = new Date();
+    await user.save();
     res.json({ token: signToken(user), user: publicUser(user) });
   })
 );
@@ -64,7 +68,26 @@ router.get(
   asyncHandler(async (req, res) => {
     const user = await User.findById(req.user.id);
     if (!user) throw httpError(401, 'La cuenta ya no existe');
+    if (user.active === false) throw httpError(401, 'Esta cuenta está desactivada');
     res.json(publicUser(user));
+  })
+);
+
+/** Cambio de la contraseña propia: exige la actual y cierra las demás sesiones. */
+router.post(
+  '/password',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const user = await User.findById(req.user.id);
+    if (!user || user.active === false) throw httpError(401, 'La cuenta ya no existe');
+    if (!(await user.comparePassword(String(req.body.currentPassword || '')))) {
+      throw httpError(400, 'La contraseña actual no es correcta');
+    }
+    user.password = validatePassword(req.body.newPassword);
+    await user.save();
+    revokeSessions(user._id);
+    // Token nuevo para esta sesión, emitido después del corte
+    res.json({ token: signToken(user), user: publicUser(user) });
   })
 );
 
