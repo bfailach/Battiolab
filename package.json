@@ -16,7 +16,9 @@
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md,css}\"",
     "eject": "react-scripts eject",
     "electron-dev": "wait-on tcp:3000 && cross-env ELECTRON_IS_DEV=true electron .",
-    "app": "npm run build && concurrently -k -n api,app \"npm run server\" \"wait-on tcp:3006 && electron .\""
+    "app": "npm run build && concurrently -k -n api,app \"npm run server\" \"wait-on tcp:3006 && electron .\"",
+    "dist": "npm run build && electron-builder --win nsis --publish never",
+    "dist:dir": "npm run build && electron-builder --dir --publish never"
   },
   "author": "Battiolab",
   "license": "ISC",
@@ -28,8 +30,12 @@
     "@mui/icons-material": "^5.14.19",
     "@mui/material": "^5.13.0",
     "axios": "^1.4.0",
-    "electron": "^45.2.3",
-    "electron-is-dev": "^3.0.1",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.3",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.0",
+    "mongoose": "^9.13.4",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^7.18.7",
@@ -45,6 +51,7 @@
     "@typescript-eslint/parser": "^5.60.0",
     "concurrently": "^8.0.1",
     "cross-env": "^7.0.3",
+    "electron": "^45.2.3",
     "electron-builder": "^26.18.0",
     "eslint": "^8.50.0",
     "eslint-config-prettier": "^8.8.0",
@@ -69,5 +76,66 @@
       "last 1 safari version"
     ]
   },
-  "homepage": "."
+  "homepage": ".",
+  "productName": "Battiolab ERP",
+  "build": {
+    "extends": null,
+    "appId": "co.battiolab.erp",
+    "productName": "Battiolab ERP",
+    "copyright": "Battiolab",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "main.js",
+      "electron/**/*",
+      "build/**/*",
+      "assets/icon.png",
+      "package.json",
+      "server/**/*",
+      "!server/node_modules/**",
+      "!server/.env",
+      "!server/uploads/**",
+      "!server/backups/**",
+      "!node_modules/@mui/**",
+      "!node_modules/@emotion/**",
+      "!node_modules/@fontsource-variable/**",
+      "!node_modules/recharts/**",
+      "!node_modules/react-router/**",
+      "!node_modules/react-router-dom/**",
+      "!node_modules/axios/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "Battiolab-ERP-${version}-instalador.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Battiolab ERP",
+      "language": "3082"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "publish": null
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
 }

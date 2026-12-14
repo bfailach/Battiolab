@@ -11,6 +11,7 @@
 - [Módulos](#módulos)
 - [Reglas de negocio](#reglas-de-negocio)
 - [Arquitectura](#arquitectura)
+- [Aplicación instalable](#aplicación-instalable)
 - [Instalación](#instalación)
 - [Configuración](#configuración)
 - [Ejecución](#ejecución)
@@ -62,7 +63,7 @@ Las capturas usan datos de demostración.
 | Inventario | Existencias, alertas de stock, catálogo con imágenes, lotes recibidos, historial de movimientos y escaneo de códigos. |
 | Clientes | Directorio, segmentos (mejores, recurrentes, nuevos, sin actividad), historial de compras y reportes. |
 | Empleados | Directorio, departamentos, reportes de nómina y antigüedad, retiros, cargos y áreas. |
-| Empresa | Datos del emisor, resolución de facturación DIAN, pie de factura, UVT y salario mínimo. |
+| Empresa | Datos del emisor, resolución de facturación DIAN, pie de factura, UVT y salario mínimo; cuentas de usuario y respaldos. |
 
 ## Reglas de negocio
 
@@ -87,7 +88,15 @@ Las capturas usan datos de demostración.
 
 - Los clientes se desactivan, no se eliminan. A los empleados se les registra la fecha y el motivo del retiro.
 - Validaciones colombianas: cédula de 6 a 10 dígitos, NIT de 9 dígitos con dígito de verificación calculado, teléfonos de 10 dígitos (celular 3xx o fijo 601 a 608) y SKU en mayúsculas.
-- La primera cuenta registrada es administradora. Solo los administradores modifican la configuración.
+- La primera cuenta registrada es administradora. Solo los administradores modifican la configuración, crean cuentas, cambian roles y restauran respaldos.
+- Las cuentas no se eliminan: se desactivan. Siempre queda al menos un administrador activo y nadie se desactiva a sí mismo.
+- Desactivar una cuenta, cambiar su rol o su contraseña cierra sus sesiones abiertas. Las contraseñas tienen 8 caracteres o más, con letras y números.
+
+### Respaldos
+
+- **Empresa → Respaldo** descarga en un solo archivo todos los datos y las imágenes de productos, y restaura un respaldo.
+- Antes de restaurar, el servidor guarda una copia de los datos actuales. Un respaldo sin administrador activo se rechaza.
+- El servidor guarda un respaldo automático al iniciar y cada 24 horas, y conserva los 14 más recientes.
 
 ## Arquitectura
 
@@ -105,9 +114,21 @@ flowchart LR
 - La API valida cada operación y aplica las reglas de negocio en el servidor: totales, IVA, numeración, stock y permisos.
 - La autenticación usa JWT y contraseñas con hash bcrypt.
 
+## Aplicación instalable
+
+El instalador de Windows se genera en GitHub Actions (flujo **Instalador de Windows**) al publicar una etiqueta `v*` o al ejecutarlo a mano, y queda en la pestaña *Releases*. También se puede generar en un equipo con Windows con `npm run dist`.
+
+La aplicación instalada inicia el API por sí sola. Solo necesita MongoDB:
+
+1. Instala [MongoDB Community Server](https://www.mongodb.com/try/download/community) como servicio de Windows, o crea una base en MongoDB Atlas.
+2. Instala y abre Battiolab ERP. En el primer arranque crea `%APPDATA%\Battiolab ERP\config.env` con una clave de sesión aleatoria.
+3. Si usas una base remota, escribe su cadena de conexión en `MONGODB_URI` de ese archivo. Si no encuentra la base, la aplicación lo dice y ofrece abrir el archivo.
+
+Las imágenes de productos y los respaldos automáticos se guardan junto a `config.env`.
+
 ## Instalación
 
-Requisitos: Node.js 18 o superior y MongoDB 6 o superior, local o remoto.
+Requisitos: Node.js 20.19 o superior y MongoDB 6 o superior, local o remoto.
 
 ```bash
 git clone https://github.com/bfailach/Battiolab.git
@@ -129,6 +150,10 @@ Variables de `server/.env`:
 | `SITE_CODE` | No | Si se define, el registro exige este código de sede. |
 | `CORS_ORIGINS` | No | Orígenes permitidos, separados por comas. |
 | `UPLOAD_DIR` | No | Carpeta de imágenes de productos. Por defecto `server/uploads`. |
+| `BACKUP_DIR` | No | Carpeta de respaldos automáticos. Por defecto `server/backups`. |
+| `BACKUP_KEEP` | No | Cuántos respaldos automáticos conservar. Por defecto `14`. |
+| `BACKUP_DISABLED` | No | `true` desactiva los respaldos automáticos. |
+| `HOST` | No | Interfaz de red en la que escucha la API. Por defecto, todas. |
 
 ## Ejecución
 
@@ -148,7 +173,8 @@ Ambos comandos inician la API en `http://localhost:3006`.
 | `npm run app` | Compila la interfaz, inicia la API y abre la aplicación. |
 | `npm run dev` | API, servidor de desarrollo de React y Electron en paralelo. |
 | `npm run build` | Build de producción de la interfaz en `build/`. |
-| `npm test` | Pruebas de la API y del proceso principal de Electron. |
+| `npm run dist` | Instalador de Windows en `dist/` (ejecutar en Windows). |
+| `npm test` | Pruebas de facturación, inventario, cuentas, respaldos, API y Electron. |
 | `npm run coverage` | Pruebas con reporte de cobertura en `coverage/`. |
 | `npm run lint` | Análisis estático con ESLint. |
 | `npm run format` | Formato con Prettier. |
@@ -157,7 +183,9 @@ Ambos comandos inician la API en `http://localhost:3006`.
 
 ```text
 Battiolab/
-├── main.js            Proceso principal de Electron
+├── main.js            Proceso principal de Electron (inicia el API en la versión instalada)
+├── electron/          Configuración de la aplicación instalada
+├── assets/            Ícono de la aplicación
 ├── public/            HTML base, ícono y manifiesto
 ├── src/               Interfaz (React + TypeScript)
 │   ├── components/    Módulos: sales, inventory, clients, employees, company
@@ -167,7 +195,7 @@ Battiolab/
 ├── server/            API REST (Express + Mongoose)
 │   ├── models/        Producto, Venta, Lote, Cliente, Empleado, Usuario, Configuración
 │   ├── routes/        Endpoints por módulo
-│   ├── services/      Lógica de stock
+│   ├── services/      Facturación, stock, cuentas y respaldos
 │   └── utils/         Validadores y manejo de errores
 ├── site/              Sitio del proyecto (GitHub Pages)
 ├── tests/             Pruebas con Jest y Supertest
@@ -176,7 +204,8 @@ Battiolab/
 
 ## Calidad
 
-- **Integración continua:** cada push y pull request a `master` ejecuta auditoría de dependencias, lint, pruebas con cobertura y build en GitHub Actions.
+- **Integración continua:** cada push y pull request a `master` ejecuta auditoría de dependencias de la interfaz y del servidor, lint, pruebas con cobertura y build en GitHub Actions.
+- **Pruebas:** las reglas de facturación (IVA, numeración DIAN, notas crédito), inventario, cuentas y respaldos se prueban sin base de datos.
 - **Dependencias:** Dependabot propone actualizaciones automáticas.
 - **Plan de calidad:** métricas y objetivos basados en ISO/IEC 25010 en [`docs/qaplan.md`](docs/qaplan.md).
 
@@ -184,9 +213,9 @@ Battiolab/
 
 | Capa | Herramientas |
 | --- | --- |
-| Escritorio | Electron 45 |
-| Interfaz | React 18, TypeScript, Material UI 5, Recharts, React Router 6 |
-| API | Node.js, Express 4, Mongoose 7, JWT, bcrypt |
+| Escritorio | Electron 45, electron-builder |
+| Interfaz | React 18, TypeScript, Material UI 5, Recharts, React Router 7 |
+| API | Node.js, Express 4, Mongoose 9, JWT, bcrypt |
 | Datos | MongoDB |
 | Calidad | Jest, Supertest, ESLint, Prettier, GitHub Actions |
 

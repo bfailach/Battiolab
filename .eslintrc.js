@@ -35,7 +35,7 @@ module.exports = {
   ,
   overrides: [
     {
-      files: ['server/**/*.js', 'tests/**/*.js', 'main.js'],
+      files: ['server/**/*.js', 'tests/**/*.js', 'main.js', 'electron/**/*.js'],
       env: { node: true },
       rules: {
         '@typescript-eslint/no-var-requires': 'off'
