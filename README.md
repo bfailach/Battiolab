@@ -1,39 +1,63 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="battiolab" width="100%">
+  <img src="docs/assets/banner.svg" alt="battiolab — Carga completa para el taller y la tienda" width="100%">
 </p>
 
----
+<p align="center">
+  <strong>Ventas, inventario y cartera en un solo sistema.</strong><br>
+  Factura conforme a la DIAN, controla el stock por lotes y sigue cada peso de la cartera.
+</p>
 
-## Contenido
+<p align="center">
+  <a href="https://github.com/bfailach/Battiolab/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/bfailach/Battiolab?style=flat-square&color=a5b4fc&label=versi%C3%B3n"></a>
+  <a href="https://github.com/bfailach/Battiolab/actions/workflows/nodejs-ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/bfailach/Battiolab/nodejs-ci.yml?branch=master&style=flat-square&label=CI"></a>
+  <a href="LICENSE"><img alt="Licencia: ISC" src="https://img.shields.io/badge/licencia-ISC-f59e0b?style=flat-square"></a>
+  <img alt="Windows" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square&logo=windows&logoColor=white">
+  <img alt="Electron 45" src="https://img.shields.io/badge/Electron-45-47848f?style=flat-square&logo=electron&logoColor=white">
+  <img alt="React 18" src="https://img.shields.io/badge/React-18-087ea4?style=flat-square&logo=react&logoColor=white">
+  <img alt="MongoDB" src="https://img.shields.io/badge/MongoDB-6%2B-47a248?style=flat-square&logo=mongodb&logoColor=white">
+</p>
 
-- [Resumen](#resumen)
-- [Capturas](#capturas)
-- [Módulos](#módulos)
-- [Reglas de negocio](#reglas-de-negocio)
-- [Arquitectura](#arquitectura)
-- [Aplicación instalable](#aplicación-instalable)
-- [Instalación](#instalación)
-- [Configuración](#configuración)
-- [Ejecución](#ejecución)
-- [Scripts](#scripts)
-- [Estructura del proyecto](#estructura-del-proyecto)
-- [Calidad](#calidad)
-- [Tecnologías](#tecnologías)
-- [Licencia](#licencia)
-
-## Resumen
-
-Battiolab es una aplicación de escritorio para la operación de una tienda y taller de vehículos eléctricos en Colombia. Centraliza ventas con facturación conforme a la normativa DIAN, inventario por lotes, cartera, clientes y nómina sobre una API REST con MongoDB.
-
-Sitio del proyecto: **[bfailach.github.io/Battiolab](https://bfailach.github.io/Battiolab/)**
+<p align="center">
+  <a href="https://github.com/bfailach/Battiolab/releases/latest"><strong>Descargar para Windows</strong></a> ·
+  <a href="#módulos">Módulos</a> ·
+  <a href="#primeros-pasos">Primeros pasos</a> ·
+  <a href="#reglas-de-negocio">Reglas de negocio</a> ·
+  <a href="#desarrollo">Desarrollo</a> ·
+  <a href="https://bfailach.github.io/Battiolab/">Sitio del proyecto</a>
+</p>
 
 <p align="center">
   <img src="docs/screenshots/inicio.webp" alt="Panel de inicio con ingresos del mes, carga del inventario y ventas recientes" width="100%">
 </p>
 
-## Capturas
+## Acerca de
 
-Las capturas usan datos de demostración.
+Battiolab es una aplicación de escritorio para operar una tienda y taller de vehículos eléctricos en Colombia. Reúne en un solo lugar la facturación conforme a la normativa DIAN, el inventario por lotes, la cartera, los clientes y la nómina, sobre una API REST con MongoDB.
+
+Las reglas importantes (totales, IVA, numeración, stock y permisos) se aplican en el servidor, así que ninguna pantalla puede saltárselas.
+
+## Módulos
+
+<p align="center">
+  <img src="docs/assets/modulos.svg" alt="Los seis módulos de battiolab con sus páginas: Inicio, Ventas, Inventario, Clientes, Empleados y Empresa" width="100%">
+</p>
+
+<details>
+<summary><strong>Alcance de cada módulo</strong></summary>
+
+| Módulo | Alcance |
+| --- | --- |
+| Inicio | Ingresos del mes, ventas del día, cartera pendiente, carga del inventario y productos más vendidos. |
+| Ventas | Facturas, nueva venta de contado o a crédito, consumidor final, cartera por antigüedad, reportes y configuración. |
+| Inventario | Existencias, alertas de stock, catálogo con imágenes, lotes recibidos, historial de movimientos y escaneo de códigos. |
+| Clientes | Directorio, segmentos (mejores, recurrentes, nuevos, sin actividad), historial de compras y reportes. |
+| Empleados | Directorio, departamentos, reportes de nómina y antigüedad, retiros, cargos y áreas. |
+| Empresa | Datos del emisor, resolución de facturación DIAN, pie de factura, UVT y salario mínimo; cuentas de usuario y respaldos. |
+
+</details>
+
+<details>
+<summary><strong>Capturas</strong> (con datos de demostración)</summary>
 
 <table>
   <tr>
@@ -54,20 +78,44 @@ Las capturas usan datos de demostración.
   </tr>
 </table>
 
-## Módulos
+</details>
 
-| Módulo | Alcance |
-| --- | --- |
-| Inicio | Ingresos del mes, ventas del día, cartera pendiente, carga del inventario y productos más vendidos. |
-| Ventas | Facturas, nueva venta de contado o a crédito, consumidor final, cartera por antigüedad, reportes y configuración. |
-| Inventario | Existencias, alertas de stock, catálogo con imágenes, lotes recibidos, historial de movimientos y escaneo de códigos. |
-| Clientes | Directorio, segmentos (mejores, recurrentes, nuevos, sin actividad), historial de compras y reportes. |
-| Empleados | Directorio, departamentos, reportes de nómina y antigüedad, retiros, cargos y áreas. |
-| Empresa | Datos del emisor, resolución de facturación DIAN, pie de factura, UVT y salario mínimo; cuentas de usuario y respaldos. |
+## Descarga
+
+Descarga **`Battiolab-ERP-x.y.z-instalador.exe`** desde la [página de versiones](https://github.com/bfailach/Battiolab/releases/latest) y ejecútalo. El instalador deja elegir la carpeta y crea accesos en el escritorio y en el menú Inicio.
+
+> [!NOTE]
+> El instalador aún no tiene firma de código, así que Windows SmartScreen puede advertirlo la primera vez. Elige **Más información → Ejecutar de todas formas**.
+
+La aplicación instalada inicia el API por sí sola. Solo necesita MongoDB:
+
+1. Instala [MongoDB Community Server](https://www.mongodb.com/try/download/community) como servicio de Windows, o crea una base en MongoDB Atlas.
+2. Abre Battiolab ERP. En el primer arranque crea `%APPDATA%\Battiolab ERP\config.env` con una clave de sesión aleatoria.
+3. Si usas una base remota, escribe su cadena de conexión en `MONGODB_URI` de ese archivo. Si no encuentra la base, la aplicación lo dice y ofrece abrir el archivo.
+
+Las imágenes de productos y los respaldos automáticos se guardan junto a `config.env`.
+
+## Primeros pasos
+
+1. **Crea tu cuenta.** La primera cuenta registrada es la administradora.
+2. **Configura la empresa** en *Empresa*: NIT con DV, calidad tributaria, resolución de facturación DIAN (prefijo, rango y vigencia), pie de factura, UVT y salario mínimo.
+3. **Carga el inventario** en *Inventario*: crea los productos con su tarifa de IVA y registra los lotes recibidos con costo, proveedor y garantía.
+4. **Registra tu primera venta** en *Ventas → Nueva venta*, de contado o a crédito. La factura sale con su consecutivo y el stock se descuenta.
+5. **Sigue la cartera** en *Ventas → Cartera* y registra los pagos a medida que llegan.
+6. **Crea las cuentas** del equipo en *Empresa*. Desde allí también se descarga y restaura un respaldo.
+
+## Cómo funciona una venta
+
+<p align="center">
+  <img src="docs/assets/flujo.svg" alt="Flujo de una venta: valida existencias, resolución DIAN y cliente; registra la salida de stock, la factura y el vencimiento; después vienen las alertas de stock, la nota crédito si se anula y los pagos; todo llega a Inicio y a los reportes" width="100%">
+</p>
+
+Cada venta toca tres áreas a la vez. Antes de guardarla, el servidor comprueba que haya existencias, que la resolución DIAN esté vigente y con rango disponible y, si es a crédito, que el cliente esté identificado. Al guardarla descuenta el stock, emite la factura con su consecutivo y fija el vencimiento. Si después hay que anularla, una nota crédito la deja sin efecto y devuelve el stock.
 
 ## Reglas de negocio
 
-### Facturación
+<details>
+<summary><strong>Facturación</strong></summary>
 
 - Cada venta emite una factura con los requisitos del art. 617 del Estatuto Tributario y del art. 11 de la Resolución DIAN 000165 de 2023 que dependen del sistema: emisor con NIT y DV, calidad tributaria, resolución con prefijo, rango y vigencia, adquirente o consumidor final (`222222222222`), detalle con unidad de medida, IVA discriminado por tarifa, total en letras, forma y medio de pago.
 - Con resolución registrada, la numeración usa su prefijo y rango. El sistema rechaza facturar fuera del rango o con la resolución vencida.
@@ -78,13 +126,19 @@ Las capturas usan datos de demostración.
 > [!NOTE]
 > Battiolab no transmite documentos a la DIAN. El CUFE, la firma digital y el código QR los asigna un proveedor tecnológico autorizado.
 
-### Inventario
+</details>
+
+<details>
+<summary><strong>Inventario</strong></summary>
 
 - Cada venta descuenta stock. La venta sin existencias está bloqueada salvo que se habilite en Configuración de ventas.
 - Los lotes suman stock con costo, proveedor y garantía. Todo cambio de existencias queda en el historial de movimientos.
 - Un producto con ventas o lotes no se elimina: se descontinúa.
 
-### Clientes, empleados y usuarios
+</details>
+
+<details>
+<summary><strong>Clientes, empleados y usuarios</strong></summary>
 
 - Los clientes se desactivan, no se eliminan. A los empleados se les registra la fecha y el motivo del retiro.
 - Validaciones colombianas: cédula de 6 a 10 dígitos, NIT de 9 dígitos con dígito de verificación calculado, teléfonos de 10 dígitos (celular 3xx o fijo 601 a 608) y SKU en mayúsculas.
@@ -92,11 +146,16 @@ Las capturas usan datos de demostración.
 - Las cuentas no se eliminan: se desactivan. Siempre queda al menos un administrador activo y nadie se desactiva a sí mismo.
 - Desactivar una cuenta, cambiar su rol o su contraseña cierra sus sesiones abiertas. Las contraseñas tienen 8 caracteres o más, con letras y números.
 
-### Respaldos
+</details>
+
+<details>
+<summary><strong>Respaldos</strong></summary>
 
 - **Empresa → Respaldo** descarga en un solo archivo todos los datos y las imágenes de productos, y restaura un respaldo.
 - Antes de restaurar, el servidor guarda una copia de los datos actuales. Un respaldo sin administrador activo se rechaza.
 - El servidor guarda un respaldo automático al iniciar y cada 24 horas, y conserva los 14 más recientes.
+
+</details>
 
 ## Arquitectura
 
@@ -114,23 +173,11 @@ flowchart LR
 - La API valida cada operación y aplica las reglas de negocio en el servidor: totales, IVA, numeración, stock y permisos.
 - La autenticación usa JWT y contraseñas con hash bcrypt.
 
-## Aplicación instalable
-
-El instalador de Windows se genera en GitHub Actions (flujo **Instalador de Windows**): al publicar un release en la pestaña *Releases*, el flujo crea el instalador y lo adjunta al release. También se puede ejecutar a mano para descargarlo como artefacto. También se puede generar en un equipo con Windows con `npm run dist`.
-
-La aplicación instalada inicia el API por sí sola. Solo necesita MongoDB:
-
-1. Instala [MongoDB Community Server](https://www.mongodb.com/try/download/community) como servicio de Windows, o crea una base en MongoDB Atlas.
-2. Instala y abre Battiolab ERP. En el primer arranque crea `%APPDATA%\Battiolab ERP\config.env` con una clave de sesión aleatoria.
-3. Si usas una base remota, escribe su cadena de conexión en `MONGODB_URI` de ese archivo. Si no encuentra la base, la aplicación lo dice y ofrece abrir el archivo.
-
-Las imágenes de productos y los respaldos automáticos se guardan junto a `config.env`.
-
-## Instalación
+## Desarrollo
 
 Requisitos: Node.js 20.19 o superior y MongoDB 6 o superior, local o remoto.
 
-```bash
+```sh
 git clone https://github.com/bfailach/Battiolab.git
 cd Battiolab
 npm install
@@ -138,9 +185,17 @@ npm install --prefix server
 cp server/.env.example server/.env
 ```
 
-## Configuración
+Con MongoDB en ejecución:
 
-Variables de `server/.env`:
+```sh
+npm run app   # compila la interfaz, inicia la API y abre la aplicación
+npm run dev   # modo desarrollo con recarga en caliente
+```
+
+Ambos comandos inician la API en `http://localhost:3006`.
+
+<details>
+<summary><strong>Variables de <code>server/.env</code></strong></summary>
 
 | Variable | Requerida | Descripción |
 | --- | --- | --- |
@@ -155,18 +210,10 @@ Variables de `server/.env`:
 | `BACKUP_DISABLED` | No | `true` desactiva los respaldos automáticos. |
 | `HOST` | No | Interfaz de red en la que escucha la API. Por defecto, todas. |
 
-## Ejecución
+</details>
 
-Con MongoDB en ejecución:
-
-```bash
-npm run app   # compila la interfaz, inicia la API y abre la aplicación
-npm run dev   # modo desarrollo con recarga en caliente
-```
-
-Ambos comandos inician la API en `http://localhost:3006`.
-
-## Scripts
+<details>
+<summary><strong>Scripts</strong></summary>
 
 | Comando | Descripción |
 | --- | --- |
@@ -178,6 +225,19 @@ Ambos comandos inician la API en `http://localhost:3006`.
 | `npm run coverage` | Pruebas con reporte de cobertura en `coverage/`. |
 | `npm run lint` | Análisis estático con ESLint. |
 | `npm run format` | Formato con Prettier. |
+
+</details>
+
+### Instalador
+
+El instalador de Windows se genera en GitHub Actions (flujo **Instalador de Windows**): al publicar una versión en la pestaña *Releases*, el flujo crea el instalador y lo adjunta. También se puede ejecutar a mano para descargarlo como artefacto, o generar en un equipo con Windows con `npm run dist`.
+
+### Calidad
+
+- **Integración continua:** cada push y pull request a `master` ejecuta auditoría de dependencias de la interfaz y del servidor, lint, pruebas con cobertura y build.
+- **Pruebas:** las reglas de facturación (IVA, numeración DIAN, notas crédito), inventario, cuentas y respaldos se prueban sin base de datos.
+- **Dependencias:** Dependabot propone actualizaciones automáticas.
+- **Plan de calidad:** métricas y objetivos basados en ISO/IEC 25010 en [`docs/qaplan.md`](docs/qaplan.md).
 
 ## Estructura del proyecto
 
@@ -197,17 +257,11 @@ Battiolab/
 │   ├── routes/        Endpoints por módulo
 │   ├── services/      Facturación, stock, cuentas y respaldos
 │   └── utils/         Validadores y manejo de errores
+├── scripts/           readme_art.py: dibuja las imágenes del README con el tema de la app
 ├── site/              Sitio del proyecto (GitHub Pages)
 ├── tests/             Pruebas con Jest y Supertest
 └── docs/              Plan de calidad, capturas y recursos gráficos
 ```
-
-## Calidad
-
-- **Integración continua:** cada push y pull request a `master` ejecuta auditoría de dependencias de la interfaz y del servidor, lint, pruebas con cobertura y build en GitHub Actions.
-- **Pruebas:** las reglas de facturación (IVA, numeración DIAN, notas crédito), inventario, cuentas y respaldos se prueban sin base de datos.
-- **Dependencias:** Dependabot propone actualizaciones automáticas.
-- **Plan de calidad:** métricas y objetivos basados en ISO/IEC 25010 en [`docs/qaplan.md`](docs/qaplan.md).
 
 ## Tecnologías
 
@@ -219,10 +273,10 @@ Battiolab/
 | Datos | MongoDB |
 | Calidad | Jest, Supertest, ESLint, Prettier, GitHub Actions |
 
-Las tipografías Archivo y Figtree se distribuyen con la aplicación.
-
 ## Licencia
 
 Distribuido bajo la licencia ISC. Ver [`LICENSE`](LICENSE).
+
+Las tipografías [Archivo](https://github.com/Omnibus-Type/Archivo) y [Figtree](https://github.com/erikdkennedy/figtree), bajo la SIL Open Font License, se distribuyen con la aplicación.
 
 <p align="center"><sub>Desarrollado por <a href="https://github.com/bfailach">Bryan Failach</a></sub></p>
