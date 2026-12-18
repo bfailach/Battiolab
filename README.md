@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://github.com/bfailach/Battiolab/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/bfailach/Battiolab?style=flat-square&color=a5b4fc&label=versi%C3%B3n"></a>
   <a href="https://github.com/bfailach/Battiolab/actions/workflows/nodejs-ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/bfailach/Battiolab/nodejs-ci.yml?branch=master&style=flat-square&label=CI"></a>
-  <a href="LICENSE"><img alt="Licencia: ISC" src="https://img.shields.io/badge/licencia-ISC-f59e0b?style=flat-square"></a>
+  <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/licencia-MIT-f59e0b?style=flat-square"></a>
   <img alt="Windows" src="https://img.shields.io/badge/Windows-x64-0078d4?style=flat-square&logo=windows&logoColor=white">
   <img alt="Electron 45" src="https://img.shields.io/badge/Electron-45-47848f?style=flat-square&logo=electron&logoColor=white">
   <img alt="React 18" src="https://img.shields.io/badge/React-18-087ea4?style=flat-square&logo=react&logoColor=white">
@@ -275,7 +275,7 @@ Battiolab/
 
 ## Licencia
 
-Distribuido bajo la licencia ISC. Ver [`LICENSE`](LICENSE).
+Distribuido bajo la licencia MIT. Ver [`LICENSE`](LICENSE).
 
 Las tipografías [Archivo](https://github.com/Omnibus-Type/Archivo) y [Figtree](https://github.com/erikdkennedy/figtree), bajo la SIL Open Font License, se distribuyen con la aplicación.
 

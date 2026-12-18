@@ -21,7 +21,7 @@
     "dist:dir": "npm run build && electron-builder --dir --publish never"
   },
   "author": "Battiolab",
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "@emotion/react": "^11.11.0",
     "@emotion/styled": "^11.11.0",
