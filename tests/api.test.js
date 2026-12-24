@@ -19,6 +19,9 @@ const { start } = require('../server/start');
 const { serialize, writeBackupFile } = require('../server/services/backup');
 const model = (name) => mongoose.model(name);
 
+// Crear los índices en un MongoDB real puede tardar más que los 5 segundos que da Jest
+jest.setTimeout(60000);
+
 let double;
 let server;
 let admin;
