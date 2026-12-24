@@ -1,6 +1,6 @@
 {
   "name": "battiolab-erp",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "ERP de escritorio para Battiolab",
   "main": "main.js",
   "scripts": {
