@@ -282,7 +282,7 @@ Battiolab/
 | Capa | Herramientas |
 | --- | --- |
 | Escritorio | Electron 45, electron-builder |
-| Interfaz | React 18, TypeScript, Material UI 5, Recharts, React Router 7 |
+| Interfaz | React 18, TypeScript, Material UI 5, Recharts, React Router 7, Vite |
 | API | Node.js, Express 4, Mongoose 9, JWT, bcrypt |
 | Datos | MongoDB |
 | Calidad | Jest, Supertest, ESLint, Prettier, GitHub Actions |
