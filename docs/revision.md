@@ -32,6 +32,7 @@ Las tarifas de IVA, el redondeo, los vencimientos, los umbrales de stock y el fo
 |---|---|---|
 | `npm test` | 79 pruebas | 106 correctas. De las 30 nuevas del API completo, 20 fallan con el código anterior |
 | Cobertura de líneas | — | 82,6 % |
+| Las 30 pruebas del API contra MongoDB 7, en GitHub Actions | No existía | Correctas |
 | `npm run lint`, tipos y `npm run build` | — | Correctos |
 | `npm run test:electron` | No existía | 8 comprobaciones correctas con Electron 45: aislamiento, política de contenido, registro, venta y documento |
 | Paquete de Linux (`electron-builder --dir`) | — | Se genera, abre y su API responde |
@@ -39,7 +40,6 @@ Las tarifas de IVA, el redondeo, los vencimientos, los umbrales de stock y el fo
 
 ## No verificado
 
-- **MongoDB real.** El entorno no lo tenía. Las pruebas usan el controlador oficial contra un servidor en memoria escrito para este proyecto. La integración continua quedó configurada para repetirlas contra MongoDB 7, pero no se ha ejecutado.
 - **Instalador de Windows.** Solo se empaquetó en Linux.
 - **Validez tributaria.** Ningún contador ni abogado revisó los documentos, las tarifas ni la numeración.
 
