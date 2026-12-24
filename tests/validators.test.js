@@ -5,6 +5,7 @@ process.env.JWT_SECRET = 'test-secret';
 const request = require('supertest');
 const app = require('../server/app');
 const { signToken } = require('../server/middleware/auth');
+const { mockAccounts } = require('./helpers/accounts');
 const v = require('../server/utils/validators');
 
 describe('validaciones colombianas', () => {
@@ -49,6 +50,7 @@ describe('validaciones colombianas', () => {
 
 describe('registros que no se eliminan', () => {
   const token = signToken({ _id: 'abc', email: 'admin@battiolab.co', role: 'admin' });
+  beforeAll(() => mockAccounts({ abc: { role: 'admin' } }));
   test.each([
     ['/api/clients/123', /inactivo/],
     ['/api/employees/123', /retiro/],

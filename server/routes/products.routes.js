@@ -39,7 +39,7 @@ const parse = (body, current = {}) => {
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 router.get('/', asyncHandler(async (req, res) => {
-  const query = req.query.category ? { category: req.query.category } : {};
+  const query = req.query.category ? { category: String(req.query.category) } : {};
   res.json(await Product.find(query).sort({ createdAt: -1 }));
 }));
 
@@ -58,7 +58,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
 }));
 
 router.get('/:id/movements', asyncHandler(async (req, res) => {
-  const limit = Math.min(Number(req.query.limit) || 50, 200);
+  const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 200);
   res.json(await StockMovement.find({ product: req.params.id }).sort({ createdAt: -1 }).limit(limit));
 }));
 

@@ -7,6 +7,7 @@ const request = require('supertest');
 const { ObjectId } = require(require.resolve('mongoose', { paths: [require('path').join(__dirname, '..', 'server')] })).mongo;
 const app = require('../server/app');
 const { signToken } = require('../server/middleware/auth');
+const { mockAccounts } = require('./helpers/accounts');
 const { serialize, parseBackup, summarize, FORMAT } = require('../server/services/backup');
 
 const sample = (users = [{ _id: new ObjectId(), email: 'a@b.co', role: 'admin', active: true }]) => ({
@@ -18,6 +19,8 @@ const sample = (users = [{ _id: new ObjectId(), email: 'a@b.co', role: 'admin', 
 });
 
 describe('respaldos', () => {
+  beforeAll(() => mockAccounts({ u1: { role: 'user' }, a1: { role: 'admin' } }));
+
   test('conserva fechas e identificadores al ida y vuelta', () => {
     const original = sample();
     const back = parseBackup(serialize(original));
@@ -33,6 +36,15 @@ describe('respaldos', () => {
   test('rechaza archivos que no son respaldos', () => {
     expect(() => parseBackup('hola')).toThrow(/no es un respaldo válido/);
     expect(() => parseBackup('{"a":1}')).toThrow(/no es un respaldo de Battiolab/);
+  });
+
+  test('rechaza respaldos con registros dañados', () => {
+    for (const sales of [null, 'x', [null], [{ total: 1 }]]) {
+      const broken = sample();
+      broken.collections.sales = sales;
+      expect(() => parseBackup(serialize(broken))).toThrow(/dañado/);
+    }
+    expect(() => parseBackup(JSON.stringify({ format: FORMAT, version: 1, collections: null }))).toThrow(/no es un respaldo de Battiolab/);
   });
 
   test('rechaza respaldos sin administrador activo', () => {

@@ -3,7 +3,9 @@ const Setting = require('../models/Setting');
 const { requireAdmin } = require('../middleware/auth');
 const { asyncHandler, httpError } = require('../utils/asyncHandler');
 
-const validate = (key, value) => {
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+const validate = (key, value, current = {}) => {
   const out = {};
   const defaults = Setting.DEFAULTS[key];
   for (const [k, def] of Object.entries(defaults)) {
@@ -39,8 +41,13 @@ const validate = (key, value) => {
       throw httpError(400, 'El prefijo de la resolución admite hasta 4 letras o números');
     }
     if (out.resolutionPrefix) out.resolutionPrefix = out.resolutionPrefix.toUpperCase();
-    const from = out.resolutionFrom ?? 0;
-    const to = out.resolutionTo ?? 0;
+    for (const k of ['resolutionDate', 'resolutionValidUntil']) {
+      if (out[k] && (!DATE.test(out[k]) || Number.isNaN(Date.parse(out[k])))) throw httpError(400, 'Las fechas de la resolución no son válidas');
+    }
+    // El rango se revisa completo aunque la petición traiga solo uno de los dos extremos
+    const from = out.resolutionFrom ?? current.resolutionFrom ?? 0;
+    const to = out.resolutionTo ?? current.resolutionTo ?? 0;
+    if (!Number.isInteger(from) || !Number.isInteger(to)) throw httpError(400, 'El rango de numeración debe tener números enteros');
     if (to && from > to) throw httpError(400, 'El rango de numeración es inválido: "desde" es mayor que "hasta"');
   }
   return out;
@@ -55,8 +62,8 @@ router.put('/:key', requireAdmin, asyncHandler(async (req, res) => {
   const { key } = req.params;
   if (!Setting.DEFAULTS[key]) throw httpError(404, 'Configuración no encontrada');
   const current = await Setting.get(key);
-  const value = { ...current, ...validate(key, req.body || {}) };
-  await Setting.findOneAndUpdate({ key }, { key, value }, { upsert: true, new: true });
+  const value = { ...current, ...validate(key, req.body || {}, current) };
+  await Setting.findOneAndUpdate({ key }, { key, value }, { upsert: true });
   res.json(value);
 }));
 

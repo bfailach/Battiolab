@@ -16,6 +16,8 @@ export interface NavModule {
   path: string;
   label: string;
   icon: React.ReactNode;
+  /** Solo lo ven los administradores (el servidor también lo exige). */
+  adminOnly?: boolean;
   children?: NavChild[];
 }
 
@@ -60,6 +62,7 @@ export const NAV: NavModule[] = [
     path: '/dashboard/employees',
     label: 'Empleados',
     icon: <BadgeOutlinedIcon />,
+    adminOnly: true,
     children: [
       { path: 'list', label: 'Lista de empleados' },
       { path: 'departments', label: 'Departamentos' },

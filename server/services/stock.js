@@ -12,7 +12,7 @@ const changeStock = async ({ productId, delta, reason, reference, note, user, al
   const filter = { _id: productId };
   if (delta < 0 && !allowNegative) filter.stock = { $gte: -delta };
 
-  const product = await Product.findOneAndUpdate(filter, { $inc: { stock: delta } }, { new: true });
+  const product = await Product.findOneAndUpdate(filter, { $inc: { stock: delta } }, { returnDocument: 'after' });
   if (!product) {
     const exists = await Product.findById(productId).lean();
     if (!exists) throw httpError(404, 'Producto no encontrado');
@@ -34,14 +34,13 @@ const changeStock = async ({ productId, delta, reason, reference, note, user, al
 
 /** Fija el stock a un valor exacto (ajuste de inventario) y registra la diferencia. */
 const setStock = async ({ productId, stock, note, user }) => {
-  const before = await Product.findById(productId);
-  if (!before) throw httpError(404, 'Producto no encontrado');
-  if (typeof stock !== 'number' || stock < 0 || !Number.isFinite(stock)) {
-    throw httpError(400, 'El stock debe ser un número no negativo');
+  if (!Number.isInteger(stock) || stock < 0) {
+    throw httpError(400, 'El stock debe ser un número entero, cero o mayor');
   }
+  // En un solo paso: si entra una venta al mismo tiempo, la diferencia se calcula sobre el valor real
+  const before = await Product.findOneAndUpdate({ _id: productId }, { $set: { stock } }, { returnDocument: 'before' });
+  if (!before) throw httpError(404, 'Producto no encontrado');
   const diff = stock - before.stock;
-  before.stock = stock;
-  await before.save();
   if (diff !== 0) {
     await StockMovement.create({
       product: before._id,
@@ -53,6 +52,7 @@ const setStock = async ({ productId, stock, note, user }) => {
       user
     });
   }
+  before.stock = stock;
   return before;
 };
 
@@ -60,7 +60,7 @@ const setStock = async ({ productId, stock, note, user }) => {
  * Descuenta (o repone, con sign = +1) las unidades de todos los ítems de una venta.
  * Si una línea falla, revierte las ya aplicadas para no dejar el inventario a medias.
  */
-const applySaleItems = async ({ items, sign, reason, reference, user, allowNegative }) => {
+const applySaleItems = async ({ items, sign, reason, reference, user, allowNegative, note }) => {
   const applied = [];
   try {
     for (const item of items) {
@@ -69,6 +69,7 @@ const applySaleItems = async ({ items, sign, reason, reference, user, allowNegat
         delta: sign * item.quantity,
         reason,
         reference,
+        note,
         user,
         allowNegative: sign > 0 ? true : allowNegative
       });

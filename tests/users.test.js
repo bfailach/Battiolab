@@ -5,6 +5,7 @@ process.env.JWT_SECRET = 'test-secret';
 const request = require('supertest');
 const app = require('../server/app');
 const { signToken, revokeSessions } = require('../server/middleware/auth');
+const { mockAccounts } = require('./helpers/accounts');
 const { validatePassword, validateEmail, checkAccountChange } = require('../server/services/users');
 
 describe('contraseñas y correos', () => {
@@ -50,6 +51,9 @@ describe('cambios de cuenta', () => {
 });
 
 describe('acceso a la administración de cuentas', () => {
+  const accounts = { u9: { role: 'user' }, a9: { role: 'admin' }, r1: { role: 'admin' } };
+  beforeAll(() => mockAccounts(accounts));
+
   test('un usuario normal no puede ver las cuentas', async () => {
     const token = signToken({ _id: 'u9', email: 'u@b.co', role: 'user' });
     const res = await request(app).get('/api/users').set('Authorization', `Bearer ${token}`);
@@ -65,7 +69,7 @@ describe('acceso a la administración de cuentas', () => {
   test('revocar cierra las sesiones emitidas antes, no las nuevas', async () => {
     const before = signToken({ _id: 'r1', email: 'r@b.co', role: 'admin' });
     await new Promise((r) => setTimeout(r, 5));
-    revokeSessions('r1');
+    revokeSessions(accounts.r1);
     await new Promise((r) => setTimeout(r, 5));
     const after = signToken({ _id: 'r1', email: 'r@b.co', role: 'admin' });
     const old = await request(app).delete('/api/users/x').set('Authorization', `Bearer ${before}`);

@@ -33,7 +33,7 @@ const customerSnapshotSchema = new mongoose.Schema(
 
 const saleSchema = new mongoose.Schema(
   {
-    number: { type: String, index: true },
+    number: { type: String },
     sequence: { type: Number },
     client: {
       id: { type: mongoose.Schema.Types.ObjectId, ref: 'Client', required: true },
@@ -63,9 +63,18 @@ const saleSchema = new mongoose.Schema(
     },
     stockApplied: { type: Boolean, default: false },
     date: { type: Date, default: Date.now },
-    createdBy: { type: String }
+    createdBy: { type: String },
+    // Identificador que genera la pantalla de venta: repetir la misma petición no crea otra factura
+    requestId: { type: String }
   },
   { timestamps: true, versionKey: false }
 );
+
+// La base garantiza que ningún consecutivo se repita, aunque dos ventas lleguen a la vez
+for (const field of ['number', 'creditNote.number', 'requestId']) {
+  saleSchema.index({ [field]: 1 }, { unique: true, partialFilterExpression: { [field]: { $type: 'string' } } });
+}
+saleSchema.index({ date: -1 });
+saleSchema.index({ 'client.id': 1 });
 
 module.exports = mongoose.model('Sale', saleSchema);

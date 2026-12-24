@@ -51,6 +51,8 @@ export interface Sale {
 }
 
 export interface CreateSaleData {
+  /** Identifica este intento: si se envía dos veces, el servidor devuelve la misma factura. */
+  requestId?: string;
   client: { id: string };
   items: { productId: string; quantity: number; price?: number }[];
   paymentForm: PaymentForm;

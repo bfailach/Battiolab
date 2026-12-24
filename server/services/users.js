@@ -9,6 +9,7 @@ const MIN_PASSWORD = 8;
 const validatePassword = (password) => {
   const p = String(password || '');
   if (p.length < MIN_PASSWORD) throw httpError(400, `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres`);
+  if (Buffer.byteLength(p) > 72) throw httpError(400, 'La contraseña es demasiado larga (máximo 72 caracteres)');
   if (!/[A-Za-z]/.test(p) || !/\d/.test(p)) throw httpError(400, 'La contraseña debe combinar letras y números');
   return p;
 };

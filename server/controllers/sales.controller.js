@@ -8,6 +8,31 @@ const { asyncHandler, httpError } = require('../utils/asyncHandler');
 
 const { taxBreakdown, lineAmounts, computeInvoiceNumber, dueDateFor, creditNoteNumber } = require('../services/invoicing');
 
+const MAX_CREDIT_DAYS = 3650;
+const MAX_QUANTITY = 1000000;
+
+/**
+ * Las ventas y las anulaciones se registran de a una. MongoDB instalado en un solo equipo no tiene
+ * transacciones, y así ningún consecutivo se salta ni se pide dos veces. El índice único de la base
+ * cubre el caso de que haya más de un servidor.
+ */
+let queue = Promise.resolve();
+const oneAtATime = (fn) => {
+  const result = queue.then(fn);
+  queue = result.catch(() => undefined);
+  return result;
+};
+
+const isDuplicate = (error, field) => error.code === 11000 && field in (error.keyPattern || error.keyValue || {});
+
+/** Fecha recibida en la petición: válida y no futura. Sin fecha, la actual. */
+const pastDate = (value, message) => {
+  if (!value) return new Date();
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime()) || date.getTime() > Date.now() + 5 * 60000) throw httpError(400, message);
+  return date;
+};
+
 /** Da a la venta la forma que espera el frontend, completando datos de ventas antiguas. */
 const toDTO = (sale) => {
   const ref = sale.client?.id;
@@ -86,10 +111,16 @@ const buildSaleData = async (body, settings) => {
   const merged = new Map();
   for (const item of rawItems) {
     if (!mongoose.isValidObjectId(item.productId)) throw httpError(400, 'Hay un producto no válido en la venta');
+    const productId = String(item.productId);
     const qty = Number(item.quantity);
     if (!Number.isInteger(qty) || qty < 1) throw httpError(400, 'Las cantidades deben ser números enteros mayores a 0');
-    const prev = merged.get(item.productId);
-    merged.set(item.productId, { productId: item.productId, quantity: (prev?.quantity || 0) + qty, price: item.price });
+    if (qty > MAX_QUANTITY) throw httpError(400, 'Hay una cantidad demasiado grande en la venta');
+    const prev = merged.get(productId);
+    // El mismo producto dos veces con precios distintos no se puede unir en una línea sin cambiar el total
+    if (prev && Number(prev.price ?? NaN) !== Number(item.price ?? NaN) && (prev.price !== undefined || item.price !== undefined)) {
+      throw httpError(400, 'El mismo producto aparece dos veces con precios distintos');
+    }
+    merged.set(productId, { productId, quantity: (prev?.quantity || 0) + qty, price: item.price });
   }
 
   const products = await Product.find({ _id: { $in: [...merged.keys()] } }).lean();
@@ -118,13 +149,18 @@ const buildSaleData = async (body, settings) => {
 
   const subtotal = items.reduce((s, i) => s + i.subtotal, 0);
   const taxAmount = items.reduce((s, i) => s + i.taxAmount, 0);
-  const date = body.date ? new Date(body.date) : new Date();
+  if (!Number.isSafeInteger(subtotal + taxAmount)) throw httpError(400, 'El total de la venta es demasiado grande');
+  const date = pastDate(body.date, 'La fecha de la venta no es válida o está en el futuro');
   const paymentForm = body.paymentForm === 'credito' ? 'credito' : 'contado';
   const creditDays = Number(body.creditDays ?? settings.defaultCreditDays ?? 30);
+  if (paymentForm === 'credito' && !(creditDays >= 0 && creditDays <= MAX_CREDIT_DAYS)) {
+    throw httpError(400, 'El plazo del crédito debe ser un número de días');
+  }
   if (paymentForm === 'credito' && client.isFinalConsumer) {
     throw httpError(400, 'Las ventas a crédito requieren un cliente identificado');
   }
-  if (paymentForm === 'contado' && !body.paymentMethod) throw httpError(400, 'Indica el medio de pago');
+  const paymentMethod = typeof body.paymentMethod === 'string' ? body.paymentMethod.trim() : '';
+  if (paymentForm === 'contado' && !paymentMethod) throw httpError(400, 'Indica el medio de pago');
 
   return {
     client: { id: client._id, name: client.name },
@@ -144,7 +180,7 @@ const buildSaleData = async (body, settings) => {
     taxAmount,
     total: subtotal + taxAmount,
     paymentForm,
-    paymentMethod: paymentForm === 'contado' ? body.paymentMethod : undefined,
+    paymentMethod: paymentForm === 'contado' ? paymentMethod : undefined,
     dueDate: paymentForm === 'credito' ? dueDateFor(date, creditDays) : undefined,
     paidAt: paymentForm === 'contado' ? date : undefined,
     notes: String(body.notes || '').trim() || undefined,
@@ -155,11 +191,18 @@ const buildSaleData = async (body, settings) => {
 
 /**
  * Siguiente número de factura. Con resolución DIAN configurada usa su prefijo y rango
- * y se niega a facturar fuera de él o con la resolución vencida.
+ * y se niega a facturar fuera de él o con la resolución vencida. El último consecutivo se busca
+ * dentro de esa resolución: una nueva empieza en su propio "desde", no donde iba la anterior.
  */
 const nextNumber = async (company, settings) => {
-  const last = await Sale.findOne({ sequence: { $exists: true } }).sort({ sequence: -1 }).select('sequence').lean();
   const hasResolution = Boolean(company.resolutionNumber && company.resolutionTo);
+  const within = hasResolution
+    ? {
+        sequence: { $gte: Number(company.resolutionFrom) || 1, $lte: Number(company.resolutionTo) },
+        number: { $regex: `^${String(company.resolutionPrefix || '').replace(/[^A-Z0-9]/gi, '')}\\d+$` }
+      }
+    : { sequence: { $exists: true } };
+  const last = await Sale.findOne(within).sort({ sequence: -1 }).select('sequence').lean();
   const legacyCount = hasResolution ? 0 : await Sale.countDocuments();
   return computeInvoiceNumber({ company, settings, lastSequence: last?.sequence || 0, legacyCount });
 };
@@ -167,6 +210,15 @@ const nextNumber = async (company, settings) => {
 /** Recalcula compras acumuladas del cliente a partir de sus ventas no anuladas. */
 const refreshClientStats = async (clientId) => {
   if (!clientId) return;
+  // Es un resumen que se recalcula en cada venta: si falla, la venta ya está registrada y no debe darse por fallida
+  try {
+    await recalculateClient(clientId);
+  } catch (error) {
+    console.error('No se actualizó el resumen del cliente:', error.message);
+  }
+};
+
+const recalculateClient = async (clientId) => {
   const sales = await Sale.find({ 'client.id': clientId, status: { $ne: 'cancelled' } }, 'total date').lean();
   const stats = sales.reduce(
     (acc, s) => ({ total: acc.total + (s.total || 0), last: !acc.last || s.date > acc.last ? s.date : acc.last }),
@@ -183,7 +235,7 @@ const sendSale = async (res, id, status = 200) => {
 const getSales = asyncHandler(async (req, res) => {
   const filter = {};
   if (req.query.clientId && mongoose.isValidObjectId(req.query.clientId)) filter['client.id'] = req.query.clientId;
-  if (req.query.status) filter.status = req.query.status;
+  if (req.query.status) filter.status = String(req.query.status);
   const sales = await populateSale(Sale.find(filter).sort({ date: -1 })).lean();
   res.json(sales.map(toDTO));
 });
@@ -194,22 +246,32 @@ const getSaleById = asyncHandler(async (req, res) => {
   res.json(toDTO(sale));
 });
 
-const createSale = asyncHandler(async (req, res) => {
-  const [settings, company] = await Promise.all([Setting.get('sales'), Setting.get('company')]);
-  const data = await buildSaleData(req.body, settings);
-  const { number, sequence } = await nextNumber(company, settings);
-  const user = req.user?.email;
+/** Descuenta el inventario y guarda la factura. Si no se puede guardar, devuelve las unidades. */
+const registerSale = async (body, user) => {
+  const requestId = typeof body.requestId === 'string' && /^[\w-]{8,64}$/.test(body.requestId) ? body.requestId : undefined;
+  const previous = requestId && (await Sale.findOne({ requestId }).select('_id').lean());
+  if (previous) return { id: previous._id, repeated: true };
 
-  await applySaleItems({ items: data.items, sign: -1, reason: 'sale', reference: number, user, allowNegative: settings.allowNegativeStock });
-  let sale;
-  try {
-    sale = await Sale.create({ ...data, number, sequence, stockApplied: true, createdBy: user });
-  } catch (error) {
-    await applySaleItems({ items: data.items, sign: 1, reason: 'manual', reference: number, user });
-    throw error;
+  const [settings, company] = await Promise.all([Setting.get('sales'), Setting.get('company')]);
+  const data = await buildSaleData(body, settings);
+  for (let attempt = 1; ; attempt += 1) {
+    const { number, sequence } = await nextNumber(company, settings);
+    await applySaleItems({ items: data.items, sign: -1, reason: 'sale', reference: number, user, allowNegative: settings.allowNegativeStock });
+    try {
+      const sale = await Sale.create({ ...data, number, sequence, stockApplied: true, createdBy: user, requestId });
+      await refreshClientStats(data.client.id);
+      return { id: sale._id };
+    } catch (error) {
+      await applySaleItems({ items: data.items, sign: 1, reason: 'manual', reference: number, user, note: 'Reversión automática' });
+      // Otro servidor tomó el mismo consecutivo: se intenta con el siguiente
+      if (!isDuplicate(error, 'number') || attempt === 5) throw error;
+    }
   }
-  await refreshClientStats(data.client.id);
-  await sendSale(res, sale._id, 201);
+};
+
+const createSale = asyncHandler(async (req, res) => {
+  const { id, repeated } = await oneAtATime(() => registerSale(req.body, req.user?.email));
+  await sendSale(res, id, repeated ? 200 : 201);
 });
 
 /** Una factura emitida no se modifica: solo se pueden cambiar las observaciones internas. */
@@ -227,40 +289,64 @@ const updateSale = asyncHandler(async (req, res) => {
 
 /** Registrar el pago de una venta a crédito. */
 const paySale = asyncHandler(async (req, res) => {
-  const sale = await Sale.findById(req.params.id);
+  const sale = await Sale.findById(req.params.id).lean();
   if (!sale) throw httpError(404, 'Venta no encontrada');
   if (sale.status !== 'pending') throw httpError(400, 'Solo se pueden registrar pagos de ventas por cobrar');
-  if (!req.body.paymentMethod) throw httpError(400, 'Indica el medio de pago');
-  sale.status = 'completed';
-  sale.paymentMethod = req.body.paymentMethod;
-  sale.paidAt = req.body.date ? new Date(req.body.date) : new Date();
-  await sale.save();
+  const paymentMethod = typeof req.body.paymentMethod === 'string' ? req.body.paymentMethod.trim() : '';
+  if (!paymentMethod) throw httpError(400, 'Indica el medio de pago');
+  const paidAt = pastDate(req.body.date, 'La fecha del pago no es válida o está en el futuro');
+  if (paidAt < sale.date) throw httpError(400, 'La fecha del pago no puede ser anterior a la venta');
+  // El estado se comprueba y se cambia en un solo paso: ni dos pagos ni un pago de una venta recién anulada
+  const paid = await Sale.findOneAndUpdate({ _id: sale._id, status: 'pending' }, { $set: { status: 'completed', paymentMethod, paidAt } }).lean();
+  if (!paid) throw httpError(409, 'La venta cambió mientras registrabas el pago. Actualiza la lista');
   await sendSale(res, sale._id);
 });
 
+/** Marca la venta como anulada con el siguiente consecutivo de nota crédito. Devuelve cómo estaba antes. */
+const markCancelled = async (id, reason, user) => {
+  const settings = await Setting.get('sales');
+  for (let attempt = 0; ; attempt += 1) {
+    const issued = await Sale.countDocuments({ 'creditNote.number': { $exists: true } });
+    const creditNote = { number: creditNoteNumber(issued + attempt, settings.creditNotePrefix), date: new Date(), reason, user };
+    try {
+      const before = await Sale.findOneAndUpdate(
+        { _id: id, status: { $ne: 'cancelled' } },
+        { $set: { status: 'cancelled', stockApplied: false, creditNote } },
+        { returnDocument: 'before' }
+      ).lean();
+      return { before, creditNote };
+    } catch (error) {
+      if (!isDuplicate(error, 'creditNote.number') || attempt === 5) throw error;
+    }
+  }
+};
+
 /** Anular con nota crédito: repone el inventario y deja el motivo y el consecutivo de la nota. */
 const cancelSale = asyncHandler(async (req, res) => {
-  const sale = await Sale.findById(req.params.id);
+  const reason = String(req.body.reason || '').trim();
+  const sale = await Sale.findById(req.params.id).lean();
   if (!sale) throw httpError(404, 'Venta no encontrada');
   if (sale.status === 'cancelled') throw httpError(400, 'La venta ya está anulada');
-  const reason = String(req.body.reason || '').trim();
   if (reason.length < 5) throw httpError(400, 'Explica el motivo de la anulación (mínimo 5 caracteres)');
-  const settings = await Setting.get('sales');
-  const count = await Sale.countDocuments({ 'creditNote.number': { $exists: true } });
-  const creditNumber = creditNoteNumber(count, settings.creditNotePrefix);
-  if (sale.stockApplied) {
-    await applySaleItems({
-      items: sale.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-      sign: 1,
-      reason: 'sale_cancelled',
-      reference: creditNumber,
-      user: req.user?.email
-    });
-  }
-  sale.status = 'cancelled';
-  sale.stockApplied = false;
-  sale.creditNote = { number: creditNumber, date: new Date(), reason, user: req.user?.email };
-  await sale.save();
+
+  await oneAtATime(async () => {
+    const { before, creditNote } = await markCancelled(sale._id, reason, req.user?.email);
+    if (!before) throw httpError(400, 'La venta ya está anulada');
+    if (!before.stockApplied) return;
+    try {
+      await applySaleItems({
+        items: before.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+        sign: 1,
+        reason: 'sale_cancelled',
+        reference: creditNote.number,
+        user: req.user?.email
+      });
+    } catch (error) {
+      // Sin reposición no hay anulación: la venta vuelve a como estaba
+      await Sale.updateOne({ _id: sale._id }, { $set: { status: before.status, stockApplied: true }, $unset: { creditNote: '' } });
+      throw error;
+    }
+  });
   await refreshClientStats(sale.client.id);
   await sendSale(res, sale._id);
 });

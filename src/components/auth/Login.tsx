@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, IconButton, InputAdornment, Link, Stack, TextField, Typography } from '@mui/material';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOffOutlinedIcon from '@mui/icons-material/VisibilityOffOutlined';
 import AuthLayout from './AuthLayout';
 import { useAuth } from '../../contexts/AuthContext';
+import authService from '../../services/auth.service';
 
 const Login: React.FC = () => {
   const { login } = useAuth();
@@ -14,6 +15,11 @@ const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [registration, setRegistration] = useState({ needsSetup: false, open: false });
+
+  useEffect(() => {
+    authService.registration().then(setRegistration).catch(() => undefined);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,10 +79,16 @@ const Login: React.FC = () => {
           </Button>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
-          ¿Aún no tienes cuenta?{' '}
-          <Link component={RouterLink} to="/register" fontWeight={600}>
-            Crear una cuenta
-          </Link>
+          {registration.open ? (
+            <>
+              {registration.needsSetup ? 'Todavía no hay cuentas. ' : '¿Aún no tienes cuenta? '}
+              <Link component={RouterLink} to="/register" fontWeight={600}>
+                {registration.needsSetup ? 'Crea la del administrador' : 'Crear una cuenta'}
+              </Link>
+            </>
+          ) : (
+            '¿Aún no tienes cuenta? Pídesela a un administrador.'
+          )}
         </Typography>
       </Box>
     </AuthLayout>

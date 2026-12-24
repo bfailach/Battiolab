@@ -38,7 +38,7 @@ const InvoiceDialog: React.FC<{ sale: Sale | null; onClose: () => void }> = ({ s
               </Button>
             }
           >
-            Faltan datos de la empresa para cumplir los requisitos de la factura: {missing.join(', ')}.
+            Faltan datos de la empresa en el documento: {missing.join(', ')}.
           </Alert>
         )}
         {!sale || !company.data ? (

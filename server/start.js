@@ -5,21 +5,22 @@
  */
 const mongoose = require('mongoose');
 
-const start = async ({ port = process.env.PORT || 3006, host = process.env.HOST, mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/battiolab', backups = true } = {}) => {
+const start = async ({ port = process.env.PORT || 3006, host = process.env.HOST || '127.0.0.1', mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/battiolab', backups = true } = {}) => {
   const app = require('./app');
   require('./models/Client');
   require('./models/Employee');
   require('./models/Product');
+  require('./models/Sale');
 
   await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 8000 });
   console.log('Conectado a MongoDB');
   // Ajusta los índices a los modelos actuales (p. ej. el correo del cliente dejó de ser único y obligatorio)
-  for (const name of ['Client', 'Employee', 'Product']) {
+  for (const name of ['Client', 'Employee', 'Product', 'Sale']) {
     await mongoose.model(name).syncIndexes().catch((e) => console.warn(`Índices de ${name}:`, e.message));
   }
 
   const server = await new Promise((resolve, reject) => {
-    const s = host ? app.listen(port, host, () => resolve(s)) : app.listen(port, () => resolve(s));
+    const s = app.listen(port, host, () => resolve(s));
     s.on('error', reject);
   });
   console.log(`Servidor corriendo en puerto ${port}`);

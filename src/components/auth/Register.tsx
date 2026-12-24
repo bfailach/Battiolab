@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
 import AuthLayout from './AuthLayout';
 import { useAuth } from '../../contexts/AuthContext';
+import authService from '../../services/auth.service';
 import { validatePassword } from '../../utils/validation';
 
 const Register: React.FC = () => {
@@ -11,6 +12,11 @@ const Register: React.FC = () => {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', siteCode: '' });
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
+
+  useEffect(() => {
+    authService.registration().then((r) => setNeedsSetup(r.needsSetup)).catch(() => undefined);
+  }, []);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -44,7 +50,14 @@ const Register: React.FC = () => {
   };
 
   return (
-    <AuthLayout title="Crea tu cuenta" subtitle="Necesitas el código de tu sede. Pídeselo a quien administra Battiolab.">
+    <AuthLayout
+      title={needsSetup ? 'Crea la cuenta del administrador' : 'Crea tu cuenta'}
+      subtitle={
+        needsSetup
+          ? 'Es la primera cuenta: podrá configurar la empresa y crear las demás. Elige un código para tu sede, por ejemplo "principal".'
+          : 'Necesitas el código de tu sede. Pídeselo a quien administra Battiolab.'
+      }
+    >
       <Box component="form" onSubmit={handleSubmit} noValidate>
         <Stack spacing={2}>
           {error && <Alert severity="error">{error}</Alert>}

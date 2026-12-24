@@ -56,6 +56,8 @@ const defaults: SalesSettings = {
   allowNegativeStock: false
 };
 
+const newRequestId = () => crypto.randomUUID();
+
 const NewSale: React.FC = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -79,6 +81,8 @@ const NewSale: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Se renueva con cada venta: reintentar tras un fallo de conexión no factura dos veces
+  const [requestId, setRequestId] = useState(newRequestId);
   const [clientFormOpen, setClientFormOpen] = useState(false);
   const [done, setDone] = useState<Sale | null>(null);
   const [invoiceOpen, setInvoiceOpen] = useState(false);
@@ -144,6 +148,7 @@ const NewSale: React.FC = () => {
     setError(null);
     try {
       const sale = await salesService.create({
+        requestId,
         client: { id: client.id },
         items: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, price: l.price })),
         paymentForm: form,
@@ -161,6 +166,7 @@ const NewSale: React.FC = () => {
   };
 
   const reset = () => {
+    setRequestId(newRequestId());
     setDone(null);
     setLines([]);
     setClient(null);

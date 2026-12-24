@@ -12,6 +12,8 @@ const FORMAT = 'battiolab-backup';
 const VERSION = 1;
 const BACKUP_DIR = process.env.BACKUP_DIR || path.join(__dirname, '..', 'backups');
 const KEEP = Number(process.env.BACKUP_KEEP) || 14;
+// Trae contraseñas cifradas, salarios y datos de clientes: solo lo lee la cuenta del sistema que corre el servidor
+const PRIVATE = { mode: 0o600 };
 
 const models = () => {
   // Se cargan aquí para no exigir la base de datos a quien solo usa las funciones puras
@@ -52,10 +54,15 @@ const parseBackup = (text) => {
   } catch {
     throw httpError(400, 'El archivo no es un respaldo válido (no se pudo leer)');
   }
-  if (!data || data.format !== FORMAT || typeof data.collections !== 'object') {
+  if (!data || data.format !== FORMAT || !data.collections || typeof data.collections !== 'object') {
     throw httpError(400, 'El archivo no es un respaldo de Battiolab');
   }
   if (data.version > VERSION) throw httpError(400, 'El respaldo es de una versión más nueva de Battiolab. Actualiza la aplicación');
+  for (const [name, docs] of Object.entries(data.collections)) {
+    if (!Array.isArray(docs) || docs.some((d) => !d || typeof d !== 'object' || d._id === undefined)) {
+      throw httpError(400, `El respaldo está dañado: los registros de "${name}" no se pueden leer`);
+    }
+  }
   const users = data.collections.users || [];
   if (!users.some((u) => u.role === 'admin' && u.active !== false)) {
     throw httpError(400, 'El respaldo no tiene ningún administrador activo: no podrías volver a entrar');
@@ -72,29 +79,55 @@ const summarize = (backup) => ({
 
 const stamp = (d = new Date()) => d.toISOString().replace(/[:]/g, '-').replace(/\..+$/, '');
 
-/** Guarda un respaldo en disco y conserva solo los más recientes. */
-const writeBackupFile = async (label = 'auto') => {
+/**
+ * Guarda un respaldo en disco y conserva solo los más recientes. Los automáticos se guardan uno por día
+ * (el último reemplaza al anterior): si no, abrir la aplicación varias veces borraría los días pasados.
+ */
+const writeBackupFile = async (label = 'auto', now = new Date()) => {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
-  const file = path.join(BACKUP_DIR, `battiolab-${label}-${stamp()}.json`);
-  fs.writeFileSync(file, serialize(await createBackup()));
-  const old = fs
+  const prefix = `battiolab-${label}-`;
+  const file = path.join(BACKUP_DIR, `${prefix}${stamp(now)}.json`);
+  // Se escribe aparte y se renombra: un corte de luz no deja un respaldo a medias
+  fs.writeFileSync(`${file}.tmp`, serialize(await createBackup()), PRIVATE);
+  fs.renameSync(`${file}.tmp`, file);
+  const files = fs
     .readdirSync(BACKUP_DIR)
-    .filter((f) => f.startsWith(`battiolab-${label}-`) && f.endsWith('.json'))
+    .filter((f) => f.startsWith(prefix) && f.endsWith('.json'))
     .sort()
-    .reverse()
-    .slice(KEEP);
-  old.forEach((f) => fs.unlinkSync(path.join(BACKUP_DIR, f)));
+    .reverse();
+  const day = (f) => f.slice(prefix.length, prefix.length + 10);
+  const kept = label === 'auto' ? files.filter((f, i) => files.findIndex((g) => day(g) === day(f)) === i) : files;
+  const keep = new Set(kept.slice(0, KEEP));
+  files.filter((f) => !keep.has(f)).forEach((f) => fs.unlinkSync(path.join(BACKUP_DIR, f)));
   return file;
 };
 
-/** Reemplaza todos los datos por los del respaldo. Antes guarda una copia de seguridad de lo actual. */
-const restoreBackup = async (backup) => {
-  const safety = await writeBackupFile('antes-de-restaurar');
+const replaceCollections = async (collections) => {
   for (const Model of models()) {
-    const name = Model.collection.collectionName;
-    const docs = backup.collections[name] || [];
+    const docs = collections[Model.collection.collectionName] || [];
     await Model.collection.deleteMany({});
     if (docs.length) await Model.collection.insertMany(docs, { ordered: false });
+  }
+};
+
+/**
+ * Reemplaza todos los datos por los del respaldo. Antes guarda una copia de seguridad de lo actual y,
+ * si algo falla a mitad de camino, la vuelve a poner. Todas las sesiones se cierran.
+ */
+const restoreBackup = async (backup) => {
+  const safety = await writeBackupFile('antes-de-restaurar');
+  const users = (backup.collections.users || []).map((u) => ({ ...u, sessionsFrom: new Date() }));
+  try {
+    await replaceCollections({ ...backup.collections, users });
+  } catch (error) {
+    console.error('Falló la restauración:', error.message);
+    try {
+      await replaceCollections(parseBackup(fs.readFileSync(safety, 'utf8')).collections);
+    } catch (again) {
+      console.error('Tampoco se pudieron devolver los datos anteriores:', again.message);
+      throw httpError(500, `La restauración falló y los datos quedaron incompletos. Restaura la copia ${path.basename(safety)}, guardada en ${BACKUP_DIR}`);
+    }
+    throw httpError(500, 'No se pudo restaurar el respaldo. Los datos anteriores siguen como estaban');
   }
   const dir = uploadDir();
   fs.mkdirSync(dir, { recursive: true });

@@ -1,12 +1,31 @@
-const { app, BrowserWindow, dialog, shell } = require('electron');
+const { app, BrowserWindow, dialog, protocol, session, shell } = require('electron');
 const path = require('path');
+const { ORIGIN, handleUi } = require('./electron/ui');
 // Prefer environment-based detection to avoid loading ESM-only modules during tests
 const isDev = (process.env.ELECTRON_IS_DEV === 'true') || (process.env.NODE_ENV === 'development');
 
 function getStartUrl() {
-  return isDev
-    ? 'http://localhost:3000'
-    : `file://${path.join(__dirname, 'build/index.html')}`;
+  return isDev ? 'http://localhost:3000' : `${ORIGIN}/`;
+}
+
+// Hay que declararlo antes de que la aplicación esté lista
+if (protocol) {
+  protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+}
+
+/** La ventana solo muestra la interfaz de Battiolab: nada más puede navegar en ella ni pedir permisos del equipo. */
+function protect(contents) {
+  const home = new URL(getStartUrl()).origin === 'null' ? ORIGIN : new URL(getStartUrl()).origin;
+  const block = (event, url) => {
+    if (!String(url).startsWith(`${home}/`)) event.preventDefault();
+  };
+  contents.on('will-navigate', (event, url) => block(event, event.url || url));
+  contents.on('will-attach-webview', (event) => event.preventDefault());
+  // Los enlaces externos se abren en el navegador, no dentro de la aplicación
+  contents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
 }
 
 /**
@@ -72,15 +91,12 @@ async function createWindow() {
     webPreferences: {
       // La interfaz no usa APIs de Node: se aísla para reducir riesgos
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      sandbox: true
     }
   });
 
-  // Los enlaces externos se abren en el navegador, no dentro de la aplicación
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) shell.openExternal(url);
-    return { action: 'deny' };
-  });
+  protect(mainWindow.webContents);
 
   const startUrl = getStartUrl();
 
@@ -105,6 +121,9 @@ if (app && typeof app.whenReady === 'function') {
     });
 
     app.whenReady().then(async () => {
+      if (!isDev) protocol.handle('app', handleUi(path.join(__dirname, 'build')));
+      // Cámara, micrófono, ubicación, notificaciones…: la interfaz no los usa
+      session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => callback(false));
       if (embeddedApi() && !(await startApi())) {
         app.quit();
         return;

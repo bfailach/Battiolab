@@ -3,15 +3,28 @@ const cors = require('cors');
 const { requireAuth, requireAdmin } = require('./middleware/auth');
 
 const app = express();
+app.disable('x-powered-by');
 
-// La app de Electron carga desde file:// (origin "null") en producción y desde localhost:3000 en desarrollo
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000,null')
-  .split(',').map((o) => o.trim());
+// La interfaz de escritorio se sirve desde app://battiolab (main.js); en desarrollo, desde localhost:3000.
+// "null" no se admite: es el origen que tiene cualquier página web dentro de un iframe aislado.
+const allowedOrigins = ['app://battiolab']
+  .concat((process.env.CORS_ORIGINS || 'http://localhost:3000,http://127.0.0.1:3000').split(','))
+  .map((o) => o.trim())
+  .filter((o) => o && o !== 'null');
 app.use(cors({
   origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')),
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    'Referrer-Policy': 'no-referrer'
+  });
+  next();
+});
+
 // El respaldo lee su propio cuerpo (puede superar el límite general)
 app.use('/api/backup', requireAuth, requireAdmin, require('./routes/backup.routes'));
 
@@ -40,7 +53,8 @@ app.get('/api/health', (req, res) => res.json({ ok: true }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/clients', requireAuth, require('./routes/clients.routes'));
 app.use('/api/products', requireAuth, require('./routes/products.routes'));
-app.use('/api/employees', requireAuth, require('./routes/employees.routes'));
+// Salarios, documentos y retiros: solo administradores
+app.use('/api/employees', requireAuth, requireAdmin, require('./routes/employees.routes'));
 app.use('/api/sales', requireAuth, require('./routes/sales.routes'));
 app.use('/api/lots', requireAuth, require('./routes/lots.routes'));
 app.use('/api/settings', requireAuth, require('./routes/settings.routes'));
