@@ -276,7 +276,7 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             aria-label="Navegación principal"
             sx={{ ...smokedGlass, display: 'flex', alignItems: 'center', gap: 0.25, p: 0.625, borderRadius: 999 } as SxProps<Theme>}
           >
-            {NAV.map((m) => (
+            {NAV.filter((m) => !m.adminOnly || user?.user.role === 'admin').map((m) => (
               <NavItem key={m.path} module={m} active={active?.path === m.path} activeChild={child?.path} badges={badges} variant={variant} />
             ))}
           </Box>

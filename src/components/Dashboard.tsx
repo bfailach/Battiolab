@@ -24,11 +24,11 @@ const greeting = () => {
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const chart = useChartStyle();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const state = useLoad(async () => {
     const [clients, employees, products, sales, inv] = await Promise.all([
       clientsService.getAll(),
-      employeesService.getAll(),
+      isAdmin ? employeesService.getAll() : Promise.resolve([]),
       productsService.getAll(),
       salesService.getAll(),
       settingsService.get('inventory').catch(() => ({ lowStockThreshold: 5, categories: [] }))

@@ -4,7 +4,9 @@
  */
 export const downloadCsv = (filename: string, headers: string[], rows: (string | number | null | undefined)[][]) => {
   const escape = (v: string | number | null | undefined) => {
-    const s = v === null || v === undefined ? '' : String(v);
+    let s = v === null || v === undefined ? '' : String(v);
+    // Excel ejecuta como fórmula un texto que empieza así; el apóstrofo lo deja como texto
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const content = [headers, ...rows].map((r) => r.map(escape).join(';')).join('\r\n');

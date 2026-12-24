@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 /**
- * Anulación con nota crédito e inmutabilidad de facturas, con modelos simulados (sin MongoDB).
+ * Inmutabilidad de facturas, con modelos simulados. Las ventas, los pagos y las anulaciones completas
+ * se prueban en api.test.js.
  */
-const mockState = { sale: null, creditNotes: 0 };
+const mockState = { sale: null };
 
 const query = (value) => {
   const q = {
@@ -17,15 +18,13 @@ const query = (value) => {
 
 jest.mock('../server/models/Sale', () => ({
   findById: jest.fn(() => query(mockState.sale)),
-  find: jest.fn(() => query([])),
-  countDocuments: jest.fn(async () => mockState.creditNotes)
+  find: jest.fn(() => query([]))
 }));
 jest.mock('../server/models/Client', () => ({ findByIdAndUpdate: jest.fn(async () => null) }));
 jest.mock('../server/models/Product', () => ({}));
 jest.mock('../server/models/Setting', () => ({ get: jest.fn(async () => ({ creditNotePrefix: 'NC-' })) }));
 jest.mock('../server/services/stock', () => ({ applySaleItems: jest.fn(async () => undefined) }));
 
-const { applySaleItems } = require('../server/services/stock');
 const c = require('../server/controllers/sales.controller');
 
 const makeSale = (overrides = {}) => ({
@@ -57,45 +56,6 @@ const run = async (handler, req) => {
   });
   return res;
 };
-
-beforeEach(() => {
-  mockState.creditNotes = 0;
-  applySaleItems.mockClear();
-});
-
-describe('anulación con nota crédito', () => {
-  test('anula, repone inventario y asigna consecutivo de nota crédito', async () => {
-    mockState.sale = makeSale();
-    mockState.creditNotes = 4;
-    const sale = mockState.sale;
-    const res = await run(c.cancelSale, { params: { id: 's1' }, body: { reason: 'Devolución del cliente' }, user: { email: 'a@b.co' } });
-    expect(res.statusCode).toBe(200);
-    expect(sale.status).toBe('cancelled');
-    expect(sale.stockApplied).toBe(false);
-    expect(sale.creditNote).toMatchObject({ number: 'NC-00005', reason: 'Devolución del cliente', user: 'a@b.co' });
-    expect(applySaleItems).toHaveBeenCalledWith(expect.objectContaining({ sign: 1, reason: 'sale_cancelled', reference: 'NC-00005' }));
-  });
-
-  test('exige un motivo', async () => {
-    mockState.sale = makeSale();
-    const res = await run(c.cancelSale, { params: { id: 's1' }, body: { reason: 'no' } });
-    expect(res.statusCode).toBe(400);
-    expect(mockState.sale.status).toBe('completed');
-  });
-
-  test('no anula dos veces', async () => {
-    mockState.sale = makeSale({ status: 'cancelled' });
-    const res = await run(c.cancelSale, { params: { id: 's1' }, body: { reason: 'Devolución del cliente' } });
-    expect(res.statusCode).toBe(400);
-    expect(applySaleItems).not.toHaveBeenCalled();
-  });
-
-  test('no repone inventario que nunca se descontó', async () => {
-    mockState.sale = makeSale({ stockApplied: false });
-    await run(c.cancelSale, { params: { id: 's1' }, body: { reason: 'Error de digitación' } });
-    expect(applySaleItems).not.toHaveBeenCalled();
-  });
-});
 
 describe('facturas inmutables', () => {
   test.each(['items', 'total', 'client', 'status', 'date'])('no permite cambiar %s', async (field) => {

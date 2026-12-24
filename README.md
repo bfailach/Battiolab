@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Ventas, inventario y cartera en un solo sistema.</strong><br>
-  Factura conforme a la DIAN, controla el stock por lotes y sigue cada peso de la cartera.
+  Registra ventas con la numeración de tu resolución, controla el stock y sigue la cartera.
 </p>
 
 <p align="center">
@@ -32,7 +32,10 @@
 
 ## Acerca de
 
-Battiolab es una aplicación de escritorio para operar una tienda y taller de vehículos eléctricos en Colombia. Reúne en un solo lugar la facturación conforme a la normativa DIAN, el inventario por lotes, la cartera, los clientes y la nómina, sobre una API REST con MongoDB.
+Battiolab es una aplicación de escritorio para operar una tienda y taller de vehículos eléctricos en Colombia. Reúne en un solo lugar las ventas, el inventario, la cartera, los clientes y los datos del personal, sobre una API REST con MongoDB.
+
+> [!IMPORTANT]
+> Battiolab **no es un sistema de facturación electrónica**. No transmite documentos a la DIAN, y lo que imprime no reemplaza la factura electrónica de venta. Quien esté obligado a expedirla necesita un proveedor tecnológico. Consulta tu caso con tu contador.
 
 Las reglas importantes (totales, IVA, numeración, stock y permisos) se aplican en el servidor, así que ninguna pantalla puede saltárselas.
 
@@ -51,7 +54,7 @@ Las reglas importantes (totales, IVA, numeración, stock y permisos) se aplican 
 | Ventas | Facturas, nueva venta de contado o a crédito, consumidor final, cartera por antigüedad, reportes y configuración. |
 | Inventario | Existencias, alertas de stock, catálogo con imágenes, lotes recibidos, historial de movimientos y escaneo de códigos. |
 | Clientes | Directorio, segmentos (mejores, recurrentes, nuevos, sin actividad), historial de compras y reportes. |
-| Empleados | Directorio, departamentos, reportes de nómina y antigüedad, retiros, cargos y áreas. |
+| Empleados | Directorio, departamentos, reportes de salarios y antigüedad, retiros, cargos y áreas. Solo para administradores. No liquida nómina. |
 | Empresa | Datos del emisor, resolución de facturación DIAN, pie de factura, UVT y salario mínimo; cuentas de usuario y respaldos. |
 
 </details>
@@ -61,7 +64,7 @@ Las reglas importantes (totales, IVA, numeración, stock y permisos) se aplican 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/factura.webp" alt="Factura electrónica de venta con resolución DIAN, IVA discriminado y total en letras"><br><sub><b>Factura de venta.</b> Resolución DIAN, IVA por tarifa y total en letras.</sub></td>
+    <td width="50%"><img src="docs/screenshots/factura.webp" alt="Documento de venta con numeración de la resolución DIAN, IVA discriminado y total en letras"><br><sub><b>Documento de venta.</b> Resolución DIAN, IVA por tarifa y total en letras.</sub></td>
     <td width="50%"><img src="docs/screenshots/nueva-venta.webp" alt="Registro de una nueva venta con selección de cliente y productos"><br><sub><b>Nueva venta.</b> Contado o crédito, con validación de existencias.</sub></td>
   </tr>
   <tr>
@@ -117,14 +120,18 @@ Cada venta toca tres áreas a la vez. Antes de guardarla, el servidor comprueba 
 <details>
 <summary><strong>Facturación</strong></summary>
 
-- Cada venta emite una factura con los requisitos del art. 617 del Estatuto Tributario y del art. 11 de la Resolución DIAN 000165 de 2023 que dependen del sistema: emisor con NIT y DV, calidad tributaria, resolución con prefijo, rango y vigencia, adquirente o consumidor final (`222222222222`), detalle con unidad de medida, IVA discriminado por tarifa, total en letras, forma y medio de pago.
+- El documento de venta reúne los datos del art. 617 del Estatuto Tributario y del art. 11 de la Resolución DIAN 000165 de 2023 que la aplicación conoce: emisor con NIT y DV, calidad tributaria, resolución con prefijo, rango y vigencia, adquirente o consumidor final (`222222222222`), detalle con unidad de medida, IVA discriminado por tarifa, total en letras, forma y medio de pago.
 - Con resolución registrada, la numeración usa su prefijo y rango. El sistema rechaza facturar fuera del rango o con la resolución vencida.
 - Las facturas son inmutables: se anulan con nota crédito, con motivo y consecutivo propio, y el inventario se repone.
 - El IVA se define por producto: 19 %, 5 % o excluido. Si el precio incluye IVA, la factura desagrega la base para que el total coincida.
 - Las ventas a crédito exigen un cliente identificado y generan fecha de vencimiento según los días de crédito configurados.
 
+- El IVA de cada línea se redondea al peso. La tarifa de 0 % no distingue entre bienes excluidos y exentos.
+- Las ventas y las anulaciones se registran de a una, y la base de datos no admite un consecutivo repetido. Enviar dos veces la misma venta devuelve la misma factura.
+- Los pagos se registran por el total de la venta: no hay abonos parciales.
+
 > [!NOTE]
-> Battiolab no transmite documentos a la DIAN. El CUFE, la firma digital y el código QR los asigna un proveedor tecnológico autorizado.
+> El CUFE, la firma digital y el código QR los asigna un proveedor tecnológico al transmitir la factura. Las notas crédito de una factura electrónica también se transmiten.
 
 </details>
 
@@ -132,7 +139,8 @@ Cada venta toca tres áreas a la vez. Antes de guardarla, el servidor comprueba 
 <summary><strong>Inventario</strong></summary>
 
 - Cada venta descuenta stock. La venta sin existencias está bloqueada salvo que se habilite en Configuración de ventas.
-- Los lotes suman stock con costo, proveedor y garantía. Todo cambio de existencias queda en el historial de movimientos.
+- Los lotes registran lo que se recibió, con costo, proveedor y garantía, y suman al stock del producto. Las ventas descuentan del total del producto: no se lleva cuánto queda de cada lote.
+- Todo cambio de existencias queda en el historial de movimientos.
 - Un producto con ventas o lotes no se elimina: se descontinúa.
 
 </details>
@@ -142,9 +150,11 @@ Cada venta toca tres áreas a la vez. Antes de guardarla, el servidor comprueba 
 
 - Los clientes se desactivan, no se eliminan. A los empleados se les registra la fecha y el motivo del retiro.
 - Validaciones colombianas: cédula de 6 a 10 dígitos, NIT de 9 dígitos con dígito de verificación calculado, teléfonos de 10 dígitos (celular 3xx o fijo 601 a 608) y SKU en mayúsculas.
-- La primera cuenta registrada es administradora. Solo los administradores modifican la configuración, crean cuentas, cambian roles y restauran respaldos.
+- La primera cuenta registrada es administradora. Solo los administradores modifican la configuración, crean cuentas, cambian roles, restauran respaldos y ven los datos y salarios del personal.
+- Después de la primera cuenta, el registro queda cerrado: las demás se crean en *Empresa → Usuarios*. Con `SITE_CODE` definido, quien conozca ese código puede registrarse.
+- Tras 8 intentos fallidos con un mismo correo, el inicio de sesión se bloquea 15 minutos para ese correo y equipo.
 - Las cuentas no se eliminan: se desactivan. Siempre queda al menos un administrador activo y nadie se desactiva a sí mismo.
-- Desactivar una cuenta, cambiar su rol o su contraseña cierra sus sesiones abiertas. Las contraseñas tienen 8 caracteres o más, con letras y números.
+- Desactivar una cuenta, cambiar su rol o su contraseña cierra sus sesiones abiertas, también si el servidor se reinicia. Las contraseñas tienen 8 caracteres o más, con letras y números.
 
 </details>
 
@@ -152,8 +162,9 @@ Cada venta toca tres áreas a la vez. Antes de guardarla, el servidor comprueba 
 <summary><strong>Respaldos</strong></summary>
 
 - **Empresa → Respaldo** descarga en un solo archivo todos los datos y las imágenes de productos, y restaura un respaldo.
-- Antes de restaurar, el servidor guarda una copia de los datos actuales. Un respaldo sin administrador activo se rechaza.
-- El servidor guarda un respaldo automático al iniciar y cada 24 horas, y conserva los 14 más recientes.
+- Antes de restaurar, el servidor guarda una copia de los datos actuales y, si la restauración falla, la vuelve a poner. Un respaldo dañado o sin administrador activo se rechaza. Al restaurar se cierran todas las sesiones.
+- El servidor guarda un respaldo automático al iniciar y cada 24 horas. Conserva uno por día, de los 14 días más recientes.
+- El archivo no está cifrado e incluye salarios, documentos y contraseñas con hash. Guárdalo como un documento confidencial, y también fuera del equipo: los automáticos quedan en el mismo disco.
 
 </details>
 
@@ -169,9 +180,10 @@ flowchart LR
     API --> FS["Imágenes de<br/>productos"]
 ```
 
-- La interfaz corre aislada (`contextIsolation: true`, `nodeIntegration: false`) y solo se comunica con la API.
+- La interfaz corre aislada (`contextIsolation`, `sandbox`, sin `nodeIntegration`), se sirve desde `app://battiolab` con una política de contenido estricta y solo se comunica con la API. No hay canales IPC ni *preload*: la interfaz no puede pedirle nada al equipo.
 - La API valida cada operación y aplica las reglas de negocio en el servidor: totales, IVA, numeración, stock y permisos.
-- La autenticación usa JWT y contraseñas con hash bcrypt.
+- La autenticación usa JWT y contraseñas con hash bcrypt. El rol y el estado de la cuenta se leen de la base en cada petición.
+- MongoDB en un solo equipo no tiene transacciones. Si un paso de una venta falla, el servidor devuelve el inventario; un corte de luz justo entre los dos pasos dejaría una salida de stock sin factura, visible en el historial de movimientos.
 
 ## Desarrollo
 
@@ -200,15 +212,15 @@ Ambos comandos inician la API en `http://localhost:3006`.
 | Variable | Requerida | Descripción |
 | --- | --- | --- |
 | `MONGODB_URI` | Sí | Cadena de conexión a MongoDB. |
-| `JWT_SECRET` | Sí | Clave para firmar las sesiones. Debe ser una cadena larga y aleatoria. |
+| `JWT_SECRET` | Sí | Clave para firmar las sesiones: una cadena larga y aleatoria. Con el valor de ejemplo se usa una temporal y las sesiones se cierran al reiniciar. |
 | `PORT` | No | Puerto de la API. Por defecto `3006`. |
-| `SITE_CODE` | No | Si se define, el registro exige este código de sede. |
+| `SITE_CODE` | No | Abre el registro a quien conozca este código. Sin él, solo se registra la primera cuenta. |
 | `CORS_ORIGINS` | No | Orígenes permitidos, separados por comas. |
 | `UPLOAD_DIR` | No | Carpeta de imágenes de productos. Por defecto `server/uploads`. |
 | `BACKUP_DIR` | No | Carpeta de respaldos automáticos. Por defecto `server/backups`. |
-| `BACKUP_KEEP` | No | Cuántos respaldos automáticos conservar. Por defecto `14`. |
+| `BACKUP_KEEP` | No | De cuántos días conservar respaldos automáticos. Por defecto `14`. |
 | `BACKUP_DISABLED` | No | `true` desactiva los respaldos automáticos. |
-| `HOST` | No | Interfaz de red en la que escucha la API. Por defecto, todas. |
+| `HOST` | No | Interfaz de red en la que escucha la API. Por defecto `127.0.0.1`, solo este equipo. La API no usa HTTPS: no la expongas a la red sin un proxy que lo haga. |
 
 </details>
 
@@ -222,6 +234,7 @@ Ambos comandos inician la API en `http://localhost:3006`.
 | `npm run build` | Build de producción de la interfaz en `build/`. |
 | `npm run dist` | Instalador de Windows en `dist/` (ejecutar en Windows). |
 | `npm test` | Pruebas de facturación, inventario, cuentas, respaldos, API y Electron. |
+| `npm run test:electron` | Abre la aplicación con datos en memoria y prueba su aislamiento y una venta completa. Requiere `npm run build`. |
 | `npm run coverage` | Pruebas con reporte de cobertura en `coverage/`. |
 | `npm run lint` | Análisis estático con ESLint. |
 | `npm run format` | Formato con Prettier. |
@@ -235,16 +248,17 @@ El instalador de Windows se genera en GitHub Actions (flujo **Instalador de Wind
 ### Calidad
 
 - **Integración continua:** cada push y pull request a `master` ejecuta auditoría de dependencias de la interfaz y del servidor, lint, pruebas con cobertura y build.
-- **Pruebas:** las reglas de facturación (IVA, numeración DIAN, notas crédito), inventario, cuentas y respaldos se prueban sin base de datos.
+- **Pruebas:** las reglas de facturación, inventario, cuentas y respaldos, y el API completo: ventas simultáneas, pagos, anulaciones, permisos y restauración. `npm test` usa un servidor en memoria que habla el protocolo de MongoDB (`tests/helpers/mongo-double.js`), así que no hace falta instalar nada. Para usar uno real: `TEST_MONGODB_URI=mongodb://localhost:27017/battiolab_pruebas npm test`. Las pruebas borran esa base.
 - **Dependencias:** Dependabot propone actualizaciones automáticas.
 - **Plan de calidad:** métricas y objetivos basados en ISO/IEC 25010 en [`docs/qaplan.md`](docs/qaplan.md).
+- **Revisión técnica:** hallazgos, correcciones, validación y decisiones pendientes en [`docs/revision.md`](docs/revision.md).
 
 ## Estructura del proyecto
 
 ```text
 Battiolab/
 ├── main.js            Proceso principal de Electron (inicia el API en la versión instalada)
-├── electron/          Configuración de la aplicación instalada
+├── electron/          Configuración de la aplicación instalada y servicio de la interfaz (app://)
 ├── assets/            Ícono de la aplicación
 ├── public/            HTML base, ícono y manifiesto
 ├── src/               Interfaz (React + TypeScript)
@@ -260,7 +274,7 @@ Battiolab/
 ├── scripts/           readme_art.py: dibuja las imágenes del README con el tema de la app
 ├── site/              Sitio del proyecto (GitHub Pages)
 ├── tests/             Pruebas con Jest y Supertest
-└── docs/              Plan de calidad, capturas y recursos gráficos
+└── docs/              Revisión técnica, plan de calidad, capturas y recursos gráficos
 ```
 
 ## Tecnologías

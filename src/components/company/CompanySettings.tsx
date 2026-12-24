@@ -177,8 +177,8 @@ const CompanySettings: React.FC = () => {
                   </Box>
                 )}
                 <Alert severity="info" sx={{ mt: 2.5 }}>
-                  Battiolab genera la representación gráfica y la numeración. Para que la factura electrónica tenga validez, debe transmitirse a la DIAN por medio de un proveedor
-                  tecnológico, que asigna el CUFE, la firma digital y el código QR.
+                  Battiolab lleva la numeración e imprime el soporte de la venta, pero no lo transmite a la DIAN. Si estás obligado a facturar electrónicamente, expide la
+                  factura con un proveedor tecnológico, que la transmite y le asigna el CUFE, la firma digital y el código QR. Consulta tu caso con tu contador.
                 </Alert>
               </Surface>
 

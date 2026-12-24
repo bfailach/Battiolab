@@ -21,13 +21,13 @@ export const missingCompanyData = (c: CompanySettings) =>
   ].filter(Boolean) as string[];
 
 /**
- * Representación gráfica de la factura, como documento HTML imprimible.
- * Sigue los requisitos del art. 617 del E.T. y del art. 11 de la Resolución DIAN 000165 de 2023
- * que dependen del sistema. CUFE, firma digital y QR los asigna el proveedor tecnológico al validar.
+ * Soporte de la venta, como documento HTML imprimible. Reúne los datos que piden el art. 617 del E.T.
+ * y el art. 11 de la Resolución DIAN 000165 de 2023 y que la aplicación conoce, pero no es una factura
+ * electrónica: Battiolab no transmite a la DIAN. Por eso el documento lo dice y no usa ese nombre.
  */
 export const invoiceHtml = (sale: Sale, c: CompanySettings) => {
   const isInvoice = hasResolution(c);
-  const title = isInvoice ? 'Factura electrónica de venta' : 'Comprobante de venta';
+  const title = isInvoice ? 'Factura de venta sin validar' : 'Comprobante de venta';
   const cancelled = sale.status === 'cancelled';
   const cu = sale.customer || { name: sale.client.name };
   const finalConsumer = cu.document === FINAL_CONSUMER_DOCUMENT;
@@ -140,10 +140,10 @@ ${cancelled && sale.creditNote ? `<div class="void">Anulada mediante nota crédi
 </div>
 
 <div class="cufe">
-  <div class="qr">QR asignado al validar en la DIAN</div>
+  <div class="qr">Sin QR: no validada por la DIAN</div>
   <div>
-    <div><b>CUFE:</b> ${isInvoice ? 'pendiente de validación por el proveedor tecnológico' : 'no aplica'}</div>
-    <div class="m">${isInvoice ? 'Representación gráfica de la factura electrónica de venta. Tiene validez una vez la DIAN la valide y se asigne el CUFE, la firma digital y el código QR.' : 'Este comprobante es de uso interno. Para expedir facturas electrónicas registra la resolución DIAN en Empresa y transmítelas por un proveedor tecnológico.'}</div>
+    <div><b>CUFE:</b> ${isInvoice ? 'sin asignar' : 'no aplica'}</div>
+    <div class="m">${isInvoice ? 'Este documento no se ha transmitido a la DIAN y no reemplaza la factura electrónica de venta. La factura electrónica existe cuando un proveedor tecnológico la transmite y la DIAN la valida, con CUFE, firma digital y código QR.' : 'Este comprobante es de uso interno. Para expedir facturas electrónicas registra la resolución DIAN en Empresa y transmítelas por un proveedor tecnológico.'}</div>
   </div>
 </div>
 

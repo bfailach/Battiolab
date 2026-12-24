@@ -34,6 +34,11 @@ const authService = {
     const { data } = await http.post<AuthResponse>('/auth/register', payload);
     return save(data);
   },
+  /** Si se puede crear una cuenta desde la pantalla de acceso, y si sería la primera. */
+  async registration(): Promise<{ needsSetup: boolean; open: boolean }> {
+    const { data } = await http.get('/auth/registration');
+    return data;
+  },
   async me(): Promise<SessionUser> {
     const { data } = await http.get<SessionUser>('/auth/me');
     return data;

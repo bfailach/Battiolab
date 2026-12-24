@@ -18,8 +18,8 @@ const userSchema = new mongoose.Schema({
     sparse: true,
     unique: true,
     default: function() {
-      // Set username to email by default if not provided
-      return this.email ? this.email.split('@')[0] : null;
+      // El correo completo: la parte antes de la @ se repite entre dominios
+      return this.email || null;
     }
   },
   password: {
@@ -40,6 +40,8 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  // Los tokens emitidos antes de esta fecha no valen (ver middleware/auth.js)
+  sessionsFrom: Date,
   lastLoginAt: Date
 }, {
   timestamps: true

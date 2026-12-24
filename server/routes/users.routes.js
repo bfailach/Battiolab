@@ -52,8 +52,8 @@ router.patch('/:id', asyncHandler(async (req, res) => {
   if (req.body.name !== undefined) user.name = String(req.body.name).trim() || undefined;
   if (changes.role) user.role = changes.role;
   if (changes.active !== undefined) user.active = changes.active;
+  if (changes.active === false || changes.role) revokeSessions(user);
   await user.save();
-  if (changes.active === false || changes.role) revokeSessions(user._id);
   res.json(toDTO(user));
 }));
 
@@ -62,8 +62,8 @@ router.post('/:id/password', asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
   if (!user) throw httpError(404, 'Cuenta no encontrada');
   user.password = validatePassword(req.body.password);
+  revokeSessions(user);
   await user.save();
-  revokeSessions(user._id);
   res.json({ ok: true });
 }));
 

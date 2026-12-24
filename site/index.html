@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>battiolab · Gestión para tiendas y talleres de vehículos eléctricos</title>
-<meta name="description" content="Aplicación de escritorio para ventas con facturación DIAN, inventario por lotes, cartera, clientes y nómina de una tienda y taller de vehículos eléctricos en Colombia.">
+<meta name="description" content="Aplicación de escritorio para ventas, inventario, cartera, clientes y personal de una tienda y taller de vehículos eléctricos en Colombia.">
 <meta name="theme-color" content="#1E1B4B">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:title" content="battiolab">
-<meta property="og:description" content="Ventas con facturación DIAN, inventario por lotes, cartera, clientes y nómina.">
+<meta property="og:description" content="Ventas, inventario, cartera, clientes y personal.">
 <meta property="og:image" content="https://bfailach.github.io/Battiolab/screenshots/inicio.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -168,7 +168,7 @@
     <div class="wrap">
       <p class="eyebrow">Aplicación de escritorio · Colombia</p>
       <h1>Ventas, inventario y cartera en un solo sistema.</h1>
-      <p class="lead">battiolab opera una tienda y taller de vehículos eléctricos: factura conforme a la normativa DIAN, controla el inventario por lotes, sigue la cartera por antigüedad y administra clientes y nómina.</p>
+      <p class="lead">battiolab opera una tienda y taller de vehículos eléctricos: registra ventas con la numeración de la resolución DIAN, controla el inventario, sigue la cartera por antigüedad y administra clientes y personal.</p>
       <div class="actions">
         <a class="btn btn-primary" href="https://github.com/bfailach/Battiolab">Ver el código en GitHub</a>
         <a class="btn btn-ghost" href="#instalacion">Instalación</a>
@@ -179,7 +179,7 @@
 
   <div class="wrap">
     <div class="facts" aria-label="Datos clave">
-      <div><strong>DIAN</strong><span>Factura con resolución, prefijo, rango y vigencia</span></div>
+      <div><strong>Numeración</strong><span>Prefijo, rango y vigencia de la resolución DIAN</span></div>
       <div><strong>IVA por tarifa</strong><span>19 %, 5 % o excluido, desagregado por línea</span></div>
       <div><strong>Lotes</strong><span>Costo, proveedor, garantía e historial de movimientos</span></div>
       <div><strong>Cartera</strong><span>Antigüedad de saldos y registro de pagos</span></div>
@@ -193,7 +193,7 @@
         <p>Interfaz real de la aplicación con datos de demostración.</p>
       </div>
       <div class="gallery">
-        <figure><img src="screenshots/factura.webp" width="1800" height="1125" loading="lazy" alt="Factura electrónica de venta con resolución DIAN, IVA discriminado y total en letras"><figcaption><b>Factura de venta.</b> Emisor, resolución DIAN, adquirente, IVA por tarifa y total en letras. Exportable a PDF.</figcaption></figure>
+        <figure><img src="screenshots/factura.webp" width="1800" height="1125" loading="lazy" alt="Documento de venta con numeración de la resolución DIAN, IVA discriminado y total en letras"><figcaption><b>Documento de venta.</b> Emisor, resolución DIAN, adquirente, IVA por tarifa y total en letras. Exportable a PDF.</figcaption></figure>
         <figure><img src="screenshots/nueva-venta.webp" width="1800" height="1125" loading="lazy" alt="Registro de una nueva venta con selección de cliente y productos"><figcaption><b>Nueva venta.</b> Contado o crédito, consumidor final y validación de existencias antes de facturar.</figcaption></figure>
         <figure><img src="screenshots/cartera.webp" width="1800" height="1125" loading="lazy" alt="Cartera por antigüedad con facturas vencidas y al día"><figcaption><b>Cartera.</b> Saldos agrupados por antigüedad, días de mora y registro de pagos.</figcaption></figure>
         <figure><img src="screenshots/facturas.webp" width="1800" height="1125" loading="lazy" alt="Listado de facturas con estado de pago"><figcaption><b>Facturas.</b> Recaudo, IVA generado, cuentas por cobrar y anulaciones con nota crédito.</figcaption></figure>
@@ -218,7 +218,7 @@
         <article class="module"><div class="bar" aria-hidden="true"><i></i><i></i></div><h3>Ventas</h3><p>Facturas, venta de contado o a crédito, consumidor final, cartera por antigüedad, reportes y configuración.</p></article>
         <article class="module"><div class="bar" aria-hidden="true"><i></i><i></i></div><h3>Inventario</h3><p>Existencias, alertas de stock, catálogo con imágenes, lotes, historial de movimientos y escaneo de códigos.</p></article>
         <article class="module"><div class="bar" aria-hidden="true"><i></i><i></i></div><h3>Clientes</h3><p>Directorio, segmentos de mejores, recurrentes, nuevos y sin actividad, historial de compras y reportes.</p></article>
-        <article class="module"><div class="bar" aria-hidden="true"><i></i><i></i></div><h3>Empleados</h3><p>Directorio, departamentos, reportes de nómina y antigüedad, retiros, cargos y áreas.</p></article>
+        <article class="module"><div class="bar" aria-hidden="true"><i></i><i></i></div><h3>Empleados</h3><p>Directorio, departamentos, reportes de salarios y antigüedad, retiros, cargos y áreas. Solo para administradores.</p></article>
         <article class="module"><div class="bar" aria-hidden="true"><i></i><i></i></div><h3>Empresa</h3><p>Datos del emisor, resolución de facturación DIAN, pie de factura, UVT y salario mínimo.</p></article>
       </div>
     </div>
@@ -234,7 +234,7 @@
         <div>
           <h3>Facturación</h3>
           <ul>
-            <li>Requisitos del art. 617 del Estatuto Tributario y del art. 11 de la Resolución DIAN 000165 de 2023 que dependen del sistema.</li>
+            <li>El documento de venta lleva emisor, resolución, adquirente, detalle con IVA por tarifa, total en letras y forma de pago.</li>
             <li>Numeración con el prefijo y rango de la resolución. Se rechaza facturar fuera del rango o con la resolución vencida.</li>
             <li>Facturas inmutables: se anulan con nota crédito y el inventario se repone.</li>
             <li>Precio con IVA incluido desagregado en base e impuesto con total exacto.</li>
@@ -259,7 +259,7 @@
           </ul>
         </div>
       </div>
-      <p class="note">battiolab no transmite documentos a la DIAN. El CUFE, la firma digital y el código QR los asigna un proveedor tecnológico autorizado.</p>
+      <p class="note">battiolab no transmite documentos a la DIAN y sus documentos no reemplazan la factura electrónica de venta. Quien esté obligado a expedirla necesita un proveedor tecnológico.</p>
     </div>
   </section>
 

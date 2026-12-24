@@ -38,7 +38,7 @@ const parseEnv = (text) => {
 const loadConfig = (dataDir) => {
   fs.mkdirSync(dataDir, { recursive: true });
   const file = path.join(dataDir, 'config.env');
-  if (!fs.existsSync(file)) fs.writeFileSync(file, TEMPLATE(crypto.randomBytes(48).toString('hex')));
+  if (!fs.existsSync(file)) fs.writeFileSync(file, TEMPLATE(crypto.randomBytes(48).toString('hex')), { mode: 0o600 });
   const values = parseEnv(fs.readFileSync(file, 'utf8'));
   return {
     file,
