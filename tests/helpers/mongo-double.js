@@ -144,7 +144,11 @@ const startMongoDouble = async () => {
 
   const HELLO = { helloOk: true, ismaster: true, isWritablePrimary: true, maxBsonObjectSize: 16777216, maxMessageSizeBytes: 48000000, maxWriteBatchSize: 100000, minWireVersion: 0, maxWireVersion: 25, ok: 1 };
   const commands = {
-    hello: () => ({ ...HELLO, localTime: new Date() }),
+    hello: (_, cmd) => {
+      // MongoDB rechaza un saludo sin los datos del controlador
+      if (cmd.client && !cmd.client.driver) throw Object.assign(new Error("Missing required sub-document 'driver' in the client metadata document"), { code: 183, codeName: 'ClientMetadataMissingField' });
+      return { ...HELLO, localTime: new Date() };
+    },
     ping: () => ({ ok: 1 }),
     endSessions: () => ({ ok: 1 }),
     find: (name, cmd) => cursor(name, find(coll(name), cmd)),

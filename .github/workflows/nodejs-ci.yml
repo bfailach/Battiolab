@@ -47,7 +47,7 @@ jobs:
         run: npm run coverage
 
       - name: Run the API tests against a real MongoDB
-        run: npx jest --config jest.config.js --runInBand tests/api.test.js
+        run: npm test -- tests/api.test.js
         env:
           TEST_MONGODB_URI: mongodb://127.0.0.1:27017/battiolab_pruebas
 
